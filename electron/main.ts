@@ -4,6 +4,8 @@ import path from 'node:path';
 import { getAdapters, registerDefaultAdapters, platformStatuses } from './adapters';
 import { downloadCovers, readCoverDataUrl } from './covers';
 import { NexusDatabase, type GameUpsert } from './database';
+import { fetchEpicLibrary } from './epicApi';
+import { authorizeWithBrowser, refreshEpicAccessToken } from './epicOAuth';
 import { isGameRunning, launchGame, revealGame } from './launcher';
 import { scanLocalPlatforms } from './localPlatforms';
 import { decryptSecret, encryptSecret } from './secureStore';
@@ -12,6 +14,8 @@ import { fetchOwnedGames } from './steamApi';
 import type {
   AppSettings,
   BootstrapData,
+  EpicConnectInput,
+  EpicConnectResult,
   LaunchResult,
   PlatformId,
   SettingsPatch,
@@ -33,14 +37,46 @@ function emit(event: SyncEvent): void {
 
 function currentSettings(): AppSettings {
   const settings = db.getSettings();
-  registerDefaultAdapters(settings.steamPath);
+  registerDefaultAdapters(settings.steamPath, settings.epicConnected);
   return settings;
 }
 
-function maskedKey(settings: AppSettings): string {
-  const plain = decryptSecret(settings.steamApiKey);
+function maskedSecret(stored: string): string {
+  const plain = decryptSecret(stored);
   if (!plain) return '';
   return `••••••••${plain.slice(-4)}`;
+}
+
+function maskedKey(settings: AppSettings): string {
+  return maskedSecret(settings.steamApiKey);
+}
+
+/** Évite les doublons entre détection locale et bibliothèque en ligne. */
+function dedupeSnapshots(games: GameUpsert[]): GameUpsert[] {
+  const byName = new Map<string, GameUpsert>();
+  for (const game of games) {
+    const key = `${game.platform}:${game.name.trim().toLowerCase()}`;
+    const existing = byName.get(key);
+    if (!existing || (game.isInstalled && !existing.isInstalled)) byName.set(key, game);
+  }
+  return [...byName.values()];
+}
+
+async function syncEpicOnline(settings: AppSettings): Promise<GameUpsert[]> {
+  const clientId = settings.epicClientId.trim();
+  const clientSecret = decryptSecret(settings.epicClientSecret);
+  const refreshToken = decryptSecret(settings.epicRefreshToken);
+  if (!settings.epicConnected || !clientId || !clientSecret || !refreshToken) return [];
+  emit({ type: 'progress', message: 'Récupération de la bibliothèque Epic en ligne…' });
+  const tokens = await refreshEpicAccessToken(refreshToken, {
+    clientId,
+    clientSecret,
+    deploymentId: settings.epicDeploymentId,
+  });
+  const nextRefreshToken = tokens.refreshToken || refreshToken;
+  if (nextRefreshToken !== refreshToken) db.setSetting('epicRefreshToken', encryptSecret(nextRefreshToken));
+  if (tokens.accountId && tokens.accountId !== settings.epicAccountId) db.setSetting('epicAccountId', tokens.accountId);
+  return fetchEpicLibrary(tokens.accessToken);
 }
 
 function bootstrap(): BootstrapData {
@@ -62,7 +98,12 @@ function bootstrap(): BootstrapData {
     games,
     platforms,
     stats,
-    settings: { ...settings, steamApiKey: maskedKey(settings) },
+    settings: {
+      ...settings,
+      steamApiKey: maskedKey(settings),
+      epicClientSecret: maskedSecret(settings.epicClientSecret),
+      epicRefreshToken: '',
+    },
     sync: {
       running: syncing,
       lastSyncAt: lastSync?.at ?? null,
@@ -84,7 +125,7 @@ async function performSync(): Promise<SyncResult> {
 
   try {
     const settings = currentSettings();
-    registerDefaultAdapters(settings.steamPath);
+    registerDefaultAdapters(settings.steamPath, settings.epicConnected);
     const snapshots: GameUpsert[] = [];
 
     for (const adapter of getAdapters()) {
@@ -125,10 +166,19 @@ async function performSync(): Promise<SyncResult> {
       }
     }
 
-    if (snapshots.length === 0 && result.errors.length === 0) {
-      result.message = 'Aucun jeu détecté. Vérifiez le chemin de Steam dans les paramètres.';
+    if (settings.epicConnected) {
+      try {
+        snapshots.push(...(await syncEpicOnline(settings)));
+      } catch (error) {
+        result.errors.push(`Epic en ligne : ${error instanceof Error ? error.message : String(error)}`);
+      }
+    }
+
+    const uniqueSnapshots = dedupeSnapshots(snapshots);
+    if (uniqueSnapshots.length === 0 && result.errors.length === 0) {
+      result.message = 'Aucun jeu détecté. Vérifiez les chemins et les connexions dans les paramètres.';
     } else {
-      const counts = db.upsertGames(snapshots);
+      const counts = db.upsertGames(uniqueSnapshots);
       result.added = counts.added;
       result.updated = counts.updated;
       result.message = `${counts.added} nouveau(x) jeu(x), ${counts.updated} mis à jour.`;
@@ -185,6 +235,39 @@ function registerIpc(): void {
       if (value === '') db.setSetting('steamApiKey', '');
       else if (!value.startsWith('••••')) db.setSetting('steamApiKey', encryptSecret(value));
     }
+    const before = db.getSettings();
+    let epicCredentialsChanged = false;
+    if (patch.epicClientId !== undefined) {
+      const value = String(patch.epicClientId).trim();
+      if (value !== before.epicClientId) {
+        db.setSetting('epicClientId', value);
+        epicCredentialsChanged = true;
+      }
+    }
+    if (patch.epicClientSecret !== undefined) {
+      const value = String(patch.epicClientSecret).trim();
+      const plain = decryptSecret(before.epicClientSecret);
+      if (value && !value.startsWith('••••') && value !== plain) {
+        db.setSetting('epicClientSecret', encryptSecret(value));
+        epicCredentialsChanged = true;
+      } else if (value === '' && plain) {
+        db.setSetting('epicClientSecret', '');
+        epicCredentialsChanged = true;
+      }
+    }
+    if (patch.epicDeploymentId !== undefined) {
+      const value = String(patch.epicDeploymentId).trim();
+      if (value !== before.epicDeploymentId) {
+        db.setSetting('epicDeploymentId', value);
+        epicCredentialsChanged = true;
+      }
+    }
+    if (epicCredentialsChanged) {
+      db.setSetting('epicConnected', false);
+      db.setSetting('epicRefreshToken', '');
+      db.setSetting('epicAccountId', '');
+    }
+
     if (patch.syncIntervalMinutes !== undefined) {
       const minutes = Number(patch.syncIntervalMinutes);
       db.setSetting('syncIntervalMinutes', Number.isFinite(minutes) ? Math.min(1440, Math.max(0, minutes)) : 30);
@@ -204,7 +287,50 @@ function registerIpc(): void {
 
     const settings = db.getSettings();
     scheduleSync(settings.syncIntervalMinutes);
-    registerDefaultAdapters(settings.steamPath);
+    registerDefaultAdapters(settings.steamPath, settings.epicConnected);
+    return bootstrap();
+  });
+
+  ipcMain.handle('nexus:epic-connect', async (_event, input: EpicConnectInput): Promise<EpicConnectResult> => {
+    const clientId = String(input?.clientId ?? '').trim();
+    const providedSecret = String(input?.clientSecret ?? '').trim();
+    const storedSecret = decryptSecret(db.getSettings().epicClientSecret);
+    const clientSecret = providedSecret.startsWith('••••') ? storedSecret : providedSecret;
+    const deploymentId = String(input?.deploymentId ?? '').trim();
+    if (!clientId || !clientSecret) {
+      return { ok: false, message: 'Renseignez le Client ID et le Client Secret Epic.', accountId: null };
+    }
+    try {
+      const tokens = await authorizeWithBrowser({ clientId, clientSecret, deploymentId });
+      if (!tokens.refreshToken) {
+        return {
+          ok: false,
+          message: 'Epic n’a pas renvoyé de jeton de rafraîchissement. Autorisez le scope « offline_access » sur votre client OAuth.',
+          accountId: null,
+        };
+      }
+      db.setSetting('epicClientId', clientId);
+      db.setSetting('epicClientSecret', encryptSecret(clientSecret));
+      db.setSetting('epicDeploymentId', deploymentId);
+      db.setSetting('epicRefreshToken', encryptSecret(tokens.refreshToken));
+      db.setSetting('epicConnected', true);
+      db.setSetting('epicAccountId', tokens.accountId);
+      registerDefaultAdapters(db.getSettings().steamPath, true);
+      return {
+        ok: true,
+        message: 'Compte Epic connecté. Lancez une synchronisation pour charger vos jeux.',
+        accountId: tokens.accountId || null,
+      };
+    } catch (error) {
+      return { ok: false, message: error instanceof Error ? error.message : String(error), accountId: null };
+    }
+  });
+
+  ipcMain.handle('nexus:epic-disconnect', () => {
+    db.setSetting('epicConnected', false);
+    db.setSetting('epicRefreshToken', '');
+    db.setSetting('epicAccountId', '');
+    registerDefaultAdapters(db.getSettings().steamPath, false);
     return bootstrap();
   });
 

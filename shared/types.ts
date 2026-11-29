@@ -69,11 +69,29 @@ export interface AppSettings {
   steamPath: string;
   steamApiKey: string;
   steamId: string;
+  epicClientId: string;
+  epicClientSecret: string;
+  epicDeploymentId: string;
+  epicRefreshToken: string;
+  epicConnected: boolean;
+  epicAccountId: string;
   syncIntervalMinutes: number;
   autoSyncOnStart: boolean;
   downloadCovers: boolean;
   accent: 'violet' | 'blue' | 'cyan';
   customFolders: CustomFolder[];
+}
+
+export interface EpicConnectInput {
+  clientId: string;
+  clientSecret: string;
+  deploymentId?: string;
+}
+
+export interface EpicConnectResult {
+  ok: boolean;
+  message: string;
+  accountId: string | null;
 }
 
 export type SettingsPatch = Partial<AppSettings>;
@@ -103,6 +121,8 @@ export interface NexusAPI {
   bootstrap(): Promise<BootstrapData>;
   sync(): Promise<SyncResult>;
   updateSettings(patch: SettingsPatch): Promise<BootstrapData>;
+  epicConnect(input: EpicConnectInput): Promise<EpicConnectResult>;
+  epicDisconnect(): Promise<BootstrapData>;
   toggleFavorite(gameId: number): Promise<void>;
   getCover(gameId: number): Promise<string | null>;
   launchGame(gameId: number): Promise<LaunchResult>;

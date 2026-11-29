@@ -54,10 +54,19 @@ export function createSteamAdapter(steamPathOverride: string): PlatformAdapter {
 }
 
 /** Déclaration des futures intégrations : il suffit d'implémenter `scan`. */
-export function registerDefaultAdapters(steamPathOverride: string): void {
+export function registerDefaultAdapters(steamPathOverride: string, epicConnected = false): void {
   registerAdapter(createSteamAdapter(steamPathOverride));
   const planned: Array<Omit<PlatformAdapter, 'scan'>> = [
-    { id: 'epic', name: 'Epic Games Store', detail: 'Détection locale des manifests .item', status: 'available', supportsLocalScan: true, supportsApi: true },
+    {
+      id: 'epic',
+      name: 'Epic Games Store',
+      detail: epicConnected
+        ? 'Manifests locaux + bibliothèque Epic en ligne'
+        : 'Manifests locaux (connexion Epic optionnelle)',
+      status: epicConnected ? 'active' : 'available',
+      supportsLocalScan: true,
+      supportsApi: true,
+    },
     { id: 'ubisoft', name: 'Ubisoft Connect', detail: 'Détection locale via le registre Windows', status: 'available', supportsLocalScan: true, supportsApi: false },
     { id: 'rockstar', name: 'Rockstar Games Launcher', detail: 'Détection locale (registre et dossiers Windows)', status: 'available', supportsLocalScan: true, supportsApi: false },
     { id: 'ea', name: 'EA App', detail: 'Détection locale via le registre Windows', status: 'available', supportsLocalScan: true, supportsApi: false },

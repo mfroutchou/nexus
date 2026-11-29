@@ -238,6 +238,14 @@ export default function App() {
               onSave={handleSaveSettings}
               onSync={() => void handleSync()}
               onOpenExternal={(url) => void window.nexus.openExternal(url)}
+              onEpicConnect={async (input) => {
+                const result = await window.nexus.epicConnect(input);
+                if (result.ok) await refresh();
+                return result;
+              }}
+              onEpicDisconnect={async () => {
+                setData(await window.nexus.epicDisconnect());
+              }}
             />
           ) : null}
         </div>

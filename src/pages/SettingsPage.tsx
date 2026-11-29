@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import type { AppSettings, SettingsPatch } from '../../shared/types';
+import type { AppSettings, EpicConnectInput, EpicConnectResult, SettingsPatch } from '../../shared/types';
 import { Icon } from '../components/Icon';
 
 interface SettingsPageProps {
@@ -9,13 +9,26 @@ interface SettingsPageProps {
   onSave: (patch: SettingsPatch) => Promise<void>;
   onSync: () => void;
   onOpenExternal: (url: string) => void;
+  onEpicConnect: (input: EpicConnectInput) => Promise<EpicConnectResult>;
+  onEpicDisconnect: () => Promise<void>;
 }
 
 const PLATFORM_CHOICES = ['steam', 'epic', 'ubisoft', 'rockstar', 'ea', 'battlenet', 'gog', 'xbox'] as const;
 
-export function SettingsPage({ settings, steamPathDetected, appVersion, onSave, onSync, onOpenExternal }: SettingsPageProps) {
+export function SettingsPage({
+  settings,
+  steamPathDetected,
+  appVersion,
+  onSave,
+  onSync,
+  onOpenExternal,
+  onEpicConnect,
+  onEpicDisconnect,
+}: SettingsPageProps) {
   const [form, setForm] = useState<AppSettings>(settings);
   const [saving, setSaving] = useState(false);
+  const [epicBusy, setEpicBusy] = useState(false);
+  const [epicMessage, setEpicMessage] = useState<{ text: string; ok: boolean } | null>(null);
   const [newFolderPath, setNewFolderPath] = useState('');
   const [newFolderPlatform, setNewFolderPlatform] = useState<(typeof PLATFORM_CHOICES)[number]>('rockstar');
 
@@ -32,6 +45,9 @@ export function SettingsPage({ settings, steamPathDetected, appVersion, onSave, 
         steamPath: form.steamPath,
         steamId: form.steamId,
         steamApiKey: form.steamApiKey,
+        epicClientId: form.epicClientId,
+        epicClientSecret: form.epicClientSecret,
+        epicDeploymentId: form.epicDeploymentId,
         syncIntervalMinutes: form.syncIntervalMinutes,
         autoSyncOnStart: form.autoSyncOnStart,
         downloadCovers: form.downloadCovers,
@@ -39,6 +55,33 @@ export function SettingsPage({ settings, steamPathDetected, appVersion, onSave, 
       });
     } finally {
       setSaving(false);
+    }
+  };
+
+  const connectEpic = async () => {
+    setEpicBusy(true);
+    setEpicMessage(null);
+    try {
+      const result = await onEpicConnect({
+        clientId: form.epicClientId,
+        clientSecret: form.epicClientSecret,
+        deploymentId: form.epicDeploymentId,
+      });
+      setEpicMessage({ text: result.message, ok: result.ok });
+    } catch (error) {
+      setEpicMessage({ text: error instanceof Error ? error.message : 'Connexion Epic impossible.', ok: false });
+    } finally {
+      setEpicBusy(false);
+    }
+  };
+
+  const disconnectEpic = async () => {
+    setEpicBusy(true);
+    try {
+      await onEpicDisconnect();
+      setEpicMessage({ text: 'Compte Epic déconnecté.', ok: true });
+    } finally {
+      setEpicBusy(false);
     }
   };
 
@@ -98,6 +141,66 @@ export function SettingsPage({ settings, steamPathDetected, appVersion, onSave, 
               {' '}<button type="button" className="inline-link" onClick={() => onOpenExternal('https://steamcommunity.com/dev/apikey')}>steamcommunity.com/dev/apikey</button>.
             </small>
           </label>
+        </div>
+      </section>
+
+      <section className="settings-section panel">
+        <div className="settings-section-head">
+          <span className="settings-icon tone-blue"><Icon name="gamepad" size={20} /></span>
+          <div>
+            <h3>Epic Games Store <small className={`connection-badge ${settings.epicConnected ? 'online' : ''}`}>{settings.epicConnected ? 'Connecté' : 'Non connecté'}</small></h3>
+            <p>Pour récupérer aussi les jeux possédés mais non installés.</p>
+          </div>
+        </div>
+        <div className="settings-fields">
+          <label className="field">
+            <span>Client ID Epic</span>
+            <input
+              type="text"
+              value={form.epicClientId}
+              placeholder="xyza7891..."
+              onChange={(event) => update('epicClientId', event.target.value)}
+            />
+          </label>
+          <label className="field">
+            <span>Client Secret Epic <small>(chiffré dans le trousseau système)</small></span>
+            <div className="field-inline">
+              <input
+                type="password"
+                value={form.epicClientSecret}
+                placeholder="Secret du client"
+                onChange={(event) => update('epicClientSecret', event.target.value)}
+              />
+              {form.epicClientSecret ? (
+                <button type="button" className="btn btn-ghost" onClick={() => update('epicClientSecret', '')}>Effacer</button>
+              ) : null}
+            </div>
+          </label>
+          <label className="field">
+            <span>Deployment ID <small>(facultatif, clients EOS)</small></span>
+            <input
+              type="text"
+              value={form.epicDeploymentId}
+              placeholder="Laissé vide pour la plupart des clients"
+              onChange={(event) => update('epicDeploymentId', event.target.value)}
+            />
+          </label>
+          <div className="field-hint">
+            Créez un client OAuth sur
+            {' '}<button type="button" className="inline-link" onClick={() => onOpenExternal('https://dev.epicgames.com/portal/')}>dev.epicgames.com/portal</button>
+            {' '}et déclarez exactement cette URL de redirection : <code>http://localhost:47777/callback</code>.
+            {' '}Aucun mot de passe Epic n’est demandé.
+            {settings.epicAccountId ? <><br />Compte connecté : <code>{settings.epicAccountId}</code></> : null}
+          </div>
+          {epicMessage ? <p className={`settings-notice ${epicMessage.ok ? 'success' : 'error'}`}>{epicMessage.text}</p> : null}
+          <div className="field-inline">
+            <button type="button" className="btn btn-ghost" disabled={epicBusy} onClick={() => void connectEpic()}>
+              <Icon name="gamepad" size={16} /> {epicBusy ? 'Connexion…' : settings.epicConnected ? 'Reconnecter Epic' : 'Se connecter avec Epic'}
+            </button>
+            {settings.epicConnected ? (
+              <button type="button" className="btn btn-ghost" disabled={epicBusy} onClick={() => void disconnectEpic()}>Déconnecter</button>
+            ) : null}
+          </div>
         </div>
       </section>
 

@@ -6,14 +6,14 @@
 
 NEXUS est une application de bureau (Electron + React + TypeScript) qui centralise vos jeux vidéo dans une seule bibliothèque : détection des jeux installés, synchronisation de la collection en ligne, favoris, recherche, filtres et lancement direct.
 
-> Détection **Steam réelle** (Windows / Linux / macOS), détection locale d'**Epic Games Store**, **GOG Galaxy**, **Ubisoft Connect**, **EA App**, **Battle.net** et de dossiers personnalisés (Rockstar, Xbox, autres). Base de données SQLite locale.
+> Détection **Steam réelle** (Windows / Linux / macOS), détection locale d'**Epic Games Store**, **GOG Galaxy**, **Ubisoft Connect**, **EA App**, **Battle.net**, **Rockstar** et **Xbox** (Windows), connexion **Epic OAuth** pour les jeux non installés, et dossiers personnalisés pour les autres launchers. Base de données SQLite locale.
 
 ## Fonctionnalités de la V1
 
 - **Bibliothèque universelle** : jaquettes, noms, plateforme, recherche instantanée, tri alphabétique / récent / taille / temps de jeu, filtres par plateforme et catégorie, favoris, déduplication.
 - **Détection Steam locale** : recherche automatique de l'installation, lecture de `libraryfolders.vdf` (plusieurs disques) et des `appmanifest_*.acf`, taille sur disque et chemin d'installation.
-- **Autres plateformes** : Epic Games Store (manifests `.item`), GOG Galaxy (registre et dossiers), Ubisoft Connect, EA App et Battle.net (registre Windows des programmes installés), plus des **dossiers personnalisés** configurables pour Rockstar, Xbox ou n'importe quel launcher. Ces sources permettent de retrouver les jeux **installés** ; l'OAuth officiel sera nécessaire pour les jeux possédés non installés.
-- **Bibliothèque en ligne (optionnelle)** : SteamID64 + clé API Web → `GetOwnedGames` pour retrouver les jeux non installés et le temps de jeu. Aucun mot de passe demandé ; la clé est chiffrée dans le trousseau système via `safeStorage`.
+- **Autres plateformes** : Epic Games Store (manifests `.item`), GOG Galaxy (registre et dossiers), Ubisoft Connect, EA App et Battle.net (registre Windows), **Rockstar Games** (registre et dossiers) et **Xbox / Microsoft Store** (paquets Appx), plus des **dossiers personnalisés** configurables pour n'importe quel launcher. Ces sources retrouvent les jeux **installés**.
+- **Bibliothèques en ligne (optionnelles)** : SteamID64 + clé API Web → `GetOwnedGames` officiel ; connexion **Epic OAuth** (identifiants développeur) → bibliothèque Epic complète, installée ou non. Aucun mot de passe n'est demandé ; jetons et clés sont chiffrés via `safeStorage`.
 - **Launcher** : ouverture de `steam://rungameid/<appid>` ou lancement de l'exécutable local, indication des jeux en cours.
 - **Synchronisation** : au démarrage, manuelle et automatique (intervalle configurable), journal des synchronisations, gestion des erreurs.
 - **Tableau de bord** : jeux possédés / installés / non installés, plateformes actives, espace disque et temps de jeu.
@@ -26,11 +26,11 @@ La dernière version est disponible sur la [page des releases](https://github.co
 
 | Système | Fichier |
 | --- | --- |
-| Windows (installateur) | [NEXUS-1.2.0-win32-x64.exe](https://github.com/mfroutchou/nexus/releases/download/v1.2.0/NEXUS-1.2.0-win32-x64.exe) |
-| Windows (portable) | [NEXUS-Portable-1.2.0-x64.exe](https://github.com/mfroutchou/nexus/releases/download/v1.2.0/NEXUS-Portable-1.2.0-x64.exe) |
-| Linux (AppImage) | [NEXUS-1.2.0-linux-x86_64.AppImage](https://github.com/mfroutchou/nexus/releases/download/v1.2.0/NEXUS-1.2.0-linux-x86_64.AppImage) |
-| Linux (.deb) | [NEXUS-1.2.0-linux-amd64.deb](https://github.com/mfroutchou/nexus/releases/download/v1.2.0/NEXUS-1.2.0-linux-amd64.deb) |
-| macOS (.dmg) | [NEXUS-1.2.0-darwin-arm64.dmg](https://github.com/mfroutchou/nexus/releases/download/v1.2.0/NEXUS-1.2.0-darwin-arm64.dmg) |
+| Windows (installateur) | [NEXUS-1.3.0-win32-x64.exe](https://github.com/mfroutchou/nexus/releases/download/v1.3.0/NEXUS-1.3.0-win32-x64.exe) |
+| Windows (portable) | [NEXUS-Portable-1.3.0-x64.exe](https://github.com/mfroutchou/nexus/releases/download/v1.3.0/NEXUS-Portable-1.3.0-x64.exe) |
+| Linux (AppImage) | [NEXUS-1.3.0-linux-x86_64.AppImage](https://github.com/mfroutchou/nexus/releases/download/v1.3.0/NEXUS-1.3.0-linux-x86_64.AppImage) |
+| Linux (.deb) | [NEXUS-1.3.0-linux-amd64.deb](https://github.com/mfroutchou/nexus/releases/download/v1.3.0/NEXUS-1.3.0-linux-amd64.deb) |
+| macOS (.dmg) | [NEXUS-1.3.0-darwin-arm64.dmg](https://github.com/mfroutchou/nexus/releases/download/v1.3.0/NEXUS-1.3.0-darwin-arm64.dmg) |
 
 ## Démarrage
 
@@ -56,6 +56,18 @@ npm run dist:mac   # dmg / zip
 - La détection automatique cherche `~/.steam/steam`, `~/.local/share/Steam`, `~/Library/Application Support/Steam`, `C:\Program Files (x86)\Steam` et la clé de registre `HKCU\Software\Valve\Steam`.
 - Si Steam est installé ailleurs, renseignez le chemin dans **Paramètres → Steam**.
 - Pour voir vos jeux **non installés** et votre temps de jeu, renseignez votre **SteamID64** et une **clé API Web Steam** (https://steamcommunity.com/dev/apikey). La clé est chiffrée localement et n'est jamais envoyée ailleurs qu'à l'API officielle de Steam.
+
+## Configuration d’Epic (jeux possédés non installés)
+
+Epic ne propose pas d’API publique officielle équivalente à `GetOwnedGames`. NEXUS utilise donc le flux **OAuth officiel Epic Account Services** pour l’authentification, puis l’endpoint de bibliothèque utilisé par les launchers open-source (Heroic / Legendary).
+
+1. Créez un projet et un **client OAuth** sur le [Developer Portal Epic](https://dev.epicgames.com/portal/).
+2. Dans les réglages du client, déclarez exactement l’URL de redirection `http://localhost:47777/callback`.
+3. Autorisez le scope `basic_profile` et `offline_access` (nécessaire pour conserver la session).
+4. Dans NEXUS : **Paramètres → Epic Games Store**, saisissez le **Client ID** et le **Client Secret**, puis cliquez sur **Se connecter avec Epic**.
+5. Le navigateur s’ouvre, vous validez, puis NEXUS enregistre les jetons chiffrés. Lancez une **synchronisation** pour charger la bibliothèque.
+
+Les jeux déjà installés restent détectés localement même sans connexion. Le **Client Secret** est chiffré avec `safeStorage` et n’est jamais transmis à un serveur tiers.
 
 ## Architecture
 
