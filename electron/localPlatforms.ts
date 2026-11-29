@@ -195,13 +195,18 @@ export function scanEpicGames(): GameUpsert[] {
 }
 
 /** Dossiers personnalisés : détecte un jeu par sous-dossier contenant un exécutable. */
-export function scanFolderGames(platform: PlatformId, folders: string[]): GameUpsert[] {
+export function scanFolderGames(
+  platform: PlatformId,
+  folders: string[],
+  excludedNames: string[] = [],
+): GameUpsert[] {
   const games: GameUpsert[] = [];
+  const excluded = new Set(excludedNames.map((name) => name.toLowerCase()));
   for (const folder of folders) {
     if (!folder.trim() || !fs.existsSync(folder)) continue;
     try {
       for (const entry of fs.readdirSync(folder, { withFileTypes: true })) {
-        if (!entry.isDirectory()) continue;
+        if (!entry.isDirectory() || excluded.has(entry.name.toLowerCase())) continue;
         const installPath = path.join(folder, entry.name);
         if (!hasExecutable(installPath)) continue;
         games.push({
@@ -243,6 +248,82 @@ function dedupe(games: GameUpsert[]): GameUpsert[] {
   return [...byId.values()];
 }
 
+function powerShell(command: string): string {
+  if (process.platform !== 'win32') return '';
+  try {
+    return execFileSync('powershell', ['-NoProfile', '-NonInteractive', '-Command', command], {
+      encoding: 'utf8',
+      timeout: 20000,
+      windowsHide: true,
+    });
+  } catch {
+    return '';
+  }
+}
+
+function windowsRoots(): string[] {
+  return [
+    process.env.PROGRAMFILES || 'C:\\Program Files',
+    process.env['PROGRAMFILES(X86)'] || 'C:\\Program Files (x86)',
+    process.env.PROGRAMDATA || 'C:\\ProgramData',
+  ];
+}
+
+/** Rockstar Games Launcher : registre + dossiers d'installation standards. */
+export function scanRockstarGames(): GameUpsert[] {
+  if (process.platform !== 'win32') return [];
+  const folders = windowsRoots().flatMap((base) => [
+    path.join(base, 'Rockstar Games'),
+    path.join(base, 'Rockstar Games', 'Launcher'),
+  ]);
+  const registry = scanUninstallGames('rockstar', (block) => isPublisher(block, /rockstar/i));
+  return dedupe([
+    ...registry,
+    ...scanFolderGames('rockstar', folders, ['launcher', 'social club', 'redistributables']),
+  ]);
+}
+
+interface AppxPackage {
+  Name?: string;
+  InstallLocation?: string;
+}
+
+const SYSTEM_PACKAGE = /^microsoft\.(windows|net|netcore|vclibs|ui|webview|edge|store|xbox|gaming|gamingservices|phone|aac|media|hevc|av1|paint|photos|solitaire|skype|office|onedrive|windowsapps|desktop|appinstaller|credentials|accounts|payments|identity|browser|search|shell|start|security|defender|certificates|devices|drivetest|maps|weather|news|finance|sports|sticky|cortana|language|experience)/i;
+
+/** Filtre les paquets Appx système pour ne garder que les jeux probables. */
+export function parseAppxPackages(raw: string, requirePathExists = true): GameUpsert[] {
+  let packages: AppxPackage | AppxPackage[];
+  try {
+    packages = JSON.parse(raw) as AppxPackage | AppxPackage[];
+  } catch {
+    return [];
+  }
+  const list = Array.isArray(packages) ? packages : [packages];
+  const games: GameUpsert[] = [];
+  for (const item of list) {
+    const name = item.Name;
+    const installPath = item.InstallLocation;
+    if (!name || !installPath || SYSTEM_PACKAGE.test(name)) continue;
+    if (requirePathExists && !fs.existsSync(installPath)) continue;
+    const shortName = name.split('.').pop() ?? name;
+    games.push({
+      externalId: `appx-${stableId(name.toLowerCase())}`,
+      platform: 'xbox',
+      name: shortName.replace(/([a-z0-9])([A-Z])/g, '$1 $2').replace(/[-_]/g, ' ').trim() || name,
+      installPath,
+      isInstalled: true,
+    });
+  }
+  return dedupe(games);
+}
+
+/** Xbox / Microsoft Store : paquets Appx installés (best-effort, hors paquets système). */
+export function scanXboxGames(): GameUpsert[] {
+  const output = powerShell('Get-AppxPackage | Select-Object Name, InstallLocation | ConvertTo-Json -Compress -Depth 3');
+  if (!output) return [];
+  return parseAppxPackages(output);
+}
+
 /** Tous les scanners locaux disponibles (hors Steam). */
 export function scanLocalPlatforms(customFolders: Array<{ path: string; platform: PlatformId }>): GameUpsert[] {
   const games: GameUpsert[] = [
@@ -251,6 +332,8 @@ export function scanLocalPlatforms(customFolders: Array<{ path: string; platform
     ...scanUninstallGames('ubisoft', (block) => isPublisher(block, /ubisoft/i)),
     ...scanUninstallGames('ea', (block) => isPublisher(block, /electronic arts|ea games|bioware/i)),
     ...scanUninstallGames('battlenet', (block) => isPublisher(block, /blizzard|activision/i)),
+    ...scanRockstarGames(),
+    ...scanXboxGames(),
   ];
   const byPlatform = new Map<PlatformId, string[]>();
   for (const folder of customFolders) {

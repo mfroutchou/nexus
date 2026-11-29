@@ -26,11 +26,11 @@ La dernière version est disponible sur la [page des releases](https://github.co
 
 | Système | Fichier |
 | --- | --- |
-| Windows (installateur) | [NEXUS-1.1.0-win32-x64.exe](https://github.com/mfroutchou/nexus/releases/download/v1.1.0/NEXUS-1.1.0-win32-x64.exe) |
-| Windows (portable) | [NEXUS-Portable-1.1.0-x64.exe](https://github.com/mfroutchou/nexus/releases/download/v1.1.0/NEXUS-Portable-1.1.0-x64.exe) |
-| Linux (AppImage) | [NEXUS-1.1.0-linux-x86_64.AppImage](https://github.com/mfroutchou/nexus/releases/download/v1.1.0/NEXUS-1.1.0-linux-x86_64.AppImage) |
-| Linux (.deb) | [NEXUS-1.1.0-linux-amd64.deb](https://github.com/mfroutchou/nexus/releases/download/v1.1.0/NEXUS-1.1.0-linux-amd64.deb) |
-| macOS (.dmg) | [NEXUS-1.1.0-darwin-arm64.dmg](https://github.com/mfroutchou/nexus/releases/download/v1.1.0/NEXUS-1.1.0-darwin-arm64.dmg) |
+| Windows (installateur) | [NEXUS-1.2.0-win32-x64.exe](https://github.com/mfroutchou/nexus/releases/download/v1.2.0/NEXUS-1.2.0-win32-x64.exe) |
+| Windows (portable) | [NEXUS-Portable-1.2.0-x64.exe](https://github.com/mfroutchou/nexus/releases/download/v1.2.0/NEXUS-Portable-1.2.0-x64.exe) |
+| Linux (AppImage) | [NEXUS-1.2.0-linux-x86_64.AppImage](https://github.com/mfroutchou/nexus/releases/download/v1.2.0/NEXUS-1.2.0-linux-x86_64.AppImage) |
+| Linux (.deb) | [NEXUS-1.2.0-linux-amd64.deb](https://github.com/mfroutchou/nexus/releases/download/v1.2.0/NEXUS-1.2.0-linux-amd64.deb) |
+| macOS (.dmg) | [NEXUS-1.2.0-darwin-arm64.dmg](https://github.com/mfroutchou/nexus/releases/download/v1.2.0/NEXUS-1.2.0-darwin-arm64.dmg) |
 
 ## Démarrage
 

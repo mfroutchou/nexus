@@ -59,11 +59,11 @@ export function registerDefaultAdapters(steamPathOverride: string): void {
   const planned: Array<Omit<PlatformAdapter, 'scan'>> = [
     { id: 'epic', name: 'Epic Games Store', detail: 'Détection locale des manifests .item', status: 'available', supportsLocalScan: true, supportsApi: true },
     { id: 'ubisoft', name: 'Ubisoft Connect', detail: 'Détection locale via le registre Windows', status: 'available', supportsLocalScan: true, supportsApi: false },
-    { id: 'rockstar', name: 'Rockstar Games Launcher', detail: 'Détectable via un dossier personnalisé', status: 'available', supportsLocalScan: true, supportsApi: false },
+    { id: 'rockstar', name: 'Rockstar Games Launcher', detail: 'Détection locale (registre et dossiers Windows)', status: 'available', supportsLocalScan: true, supportsApi: false },
     { id: 'ea', name: 'EA App', detail: 'Détection locale via le registre Windows', status: 'available', supportsLocalScan: true, supportsApi: false },
     { id: 'battlenet', name: 'Battle.net', detail: 'Détection locale via le registre Windows', status: 'available', supportsLocalScan: true, supportsApi: false },
     { id: 'gog', name: 'GOG Galaxy', detail: 'Détection locale (registre et dossiers Galaxy)', status: 'available', supportsLocalScan: true, supportsApi: true },
-    { id: 'xbox', name: 'Xbox / Microsoft Store', detail: 'Détectable via un dossier personnalisé', status: 'available', supportsLocalScan: true, supportsApi: false },
+    { id: 'xbox', name: 'Xbox / Microsoft Store', detail: 'Détection locale des paquets Appx (Windows)', status: 'available', supportsLocalScan: true, supportsApi: false },
   ];
   for (const adapter of planned) registerAdapter(adapter);
 }

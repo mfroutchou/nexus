@@ -5,6 +5,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import {
   gamesFromRegistry,
   isPublisher,
+  parseAppxPackages,
   parseEpicManifest,
   parseRegistryBlocks,
   scanEpicGames,
@@ -81,6 +82,18 @@ describe('Epic Games Store', () => {
     }));
     process.env.EPIC_MANIFESTS_PATH = manifests;
     expect(scanEpicGames().map((game) => game.name)).toEqual(['Fortnite']);
+  });
+});
+
+describe('Xbox / Microsoft Store', () => {
+  it('garde les jeux Appx et ignore les paquets système', () => {
+    const games = parseAppxPackages(JSON.stringify([
+      { Name: 'BethesdaSoftworks.RedDeadRedemption2-PC', InstallLocation: 'C:\\XboxGames\\RDR2' },
+      { Name: 'Microsoft.WindowsCalculator', InstallLocation: 'C:\\WindowsApps\\Calculator' },
+      { Name: 'Microsoft.XboxGamingOverlay', InstallLocation: 'C:\\WindowsApps\\Overlay' },
+    ]), false);
+    expect(games).toHaveLength(1);
+    expect(games[0]).toMatchObject({ platform: 'xbox', name: 'Red Dead Redemption2 PC' });
   });
 });
 
