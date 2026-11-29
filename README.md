@@ -1,5 +1,9 @@
 # NEXUS — Launcher gaming universel
 
+[![Télécharger la dernière version](https://img.shields.io/badge/T%C3%A9l%C3%A9charger-derni%C3%A8re%20release-8b5cf6?style=for-the-badge&logo=github)](https://github.com/mfroutchou/nexus/releases/latest)
+
+**[👉 Voir la release et télécharger NEXUS](https://github.com/mfroutchou/nexus/releases/latest)**
+
 NEXUS est une application de bureau (Electron + React + TypeScript) qui centralise vos jeux vidéo dans une seule bibliothèque : détection des jeux installés, synchronisation de la collection en ligne, favoris, recherche, filtres et lancement direct.
 
 > Première version fonctionnelle : détection **Steam réelle** (Windows / Linux / macOS), base de données SQLite locale et architecture d'adaptateurs prête pour les autres plateformes.
@@ -14,6 +18,18 @@ NEXUS est une application de bureau (Electron + React + TypeScript) qui centrali
 - **Tableau de bord** : jeux possédés / installés / non installés, plateformes actives, espace disque et temps de jeu.
 - **Interface premium** : thème sombre graphite, accents violet / bleu / cyan, navigation complète (Accueil, Bibliothèque, Installés, Non installés, Plateformes, Favoris, Paramètres).
 - **Stockage local** : SQLite (`better-sqlite3`) dans le dossier de données de l'application, jaquettes mises en cache.
+
+## Téléchargements
+
+La dernière version est disponible sur la [page des releases](https://github.com/mfroutchou/nexus/releases/latest).
+
+| Système | Fichier |
+| --- | --- |
+| Windows (installateur) | [NEXUS-1.0.0-win32-x64.exe](https://github.com/mfroutchou/nexus/releases/download/v1.0.0/NEXUS-1.0.0-win32-x64.exe) |
+| Windows (portable) | [NEXUS-Portable-1.0.0-x64.exe](https://github.com/mfroutchou/nexus/releases/download/v1.0.0/NEXUS-Portable-1.0.0-x64.exe) |
+| Linux (AppImage) | [NEXUS-1.0.0-linux-x86_64.AppImage](https://github.com/mfroutchou/nexus/releases/download/v1.0.0/NEXUS-1.0.0-linux-x86_64.AppImage) |
+| Linux (.deb) | [NEXUS-1.0.0-linux-amd64.deb](https://github.com/mfroutchou/nexus/releases/download/v1.0.0/NEXUS-1.0.0-linux-amd64.deb) |
+| macOS (.dmg) | [NEXUS-1.0.0-darwin-arm64.dmg](https://github.com/mfroutchou/nexus/releases/download/v1.0.0/NEXUS-1.0.0-darwin-arm64.dmg) |
 
 ## Démarrage
 
