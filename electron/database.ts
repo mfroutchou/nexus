@@ -12,6 +12,7 @@ export const DEFAULT_SETTINGS: AppSettings = {
   autoSyncOnStart: true,
   downloadCovers: true,
   accent: 'violet',
+  customFolders: [],
 };
 
 export interface GameUpsert {

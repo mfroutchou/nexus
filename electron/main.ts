@@ -5,6 +5,7 @@ import { getAdapters, registerDefaultAdapters, platformStatuses } from './adapte
 import { downloadCovers, readCoverDataUrl } from './covers';
 import { NexusDatabase, type GameUpsert } from './database';
 import { isGameRunning, launchGame, revealGame } from './launcher';
+import { scanLocalPlatforms } from './localPlatforms';
 import { decryptSecret, encryptSecret } from './secureStore';
 import { findSteamPath } from './steam';
 import { fetchOwnedGames } from './steamApi';
@@ -96,6 +97,13 @@ async function performSync(): Promise<SyncResult> {
       }
     }
 
+    emit({ type: 'progress', message: 'Analyse des autres launchers…' });
+    try {
+      snapshots.push(...scanLocalPlatforms(settings.customFolders));
+    } catch (error) {
+      result.errors.push(`Launchers locaux : ${error instanceof Error ? error.message : String(error)}`);
+    }
+
     const apiKey = decryptSecret(settings.steamApiKey);
     if (apiKey && settings.steamId.trim()) {
       emit({ type: 'progress', message: 'Récupération de la bibliothèque Steam en ligne…' });
@@ -185,6 +193,13 @@ function registerIpc(): void {
     if (patch.downloadCovers !== undefined) db.setSetting('downloadCovers', Boolean(patch.downloadCovers));
     if (patch.accent !== undefined && ['violet', 'blue', 'cyan'].includes(patch.accent)) {
       db.setSetting('accent', patch.accent);
+    }
+    if (patch.customFolders !== undefined) {
+      const allowed: PlatformId[] = ['steam', 'epic', 'ubisoft', 'rockstar', 'ea', 'battlenet', 'gog', 'xbox'];
+      const folders = (patch.customFolders ?? [])
+        .filter((folder) => folder && typeof folder.path === 'string' && folder.path.trim() && allowed.includes(folder.platform))
+        .map((folder) => ({ path: folder.path.trim(), platform: folder.platform }));
+      db.setSetting('customFolders', folders);
     }
 
     const settings = db.getSettings();

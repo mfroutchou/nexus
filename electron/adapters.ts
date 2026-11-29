@@ -57,13 +57,13 @@ export function createSteamAdapter(steamPathOverride: string): PlatformAdapter {
 export function registerDefaultAdapters(steamPathOverride: string): void {
   registerAdapter(createSteamAdapter(steamPathOverride));
   const planned: Array<Omit<PlatformAdapter, 'scan'>> = [
-    { id: 'epic', name: 'Epic Games Store', detail: 'Connexion OAuth Epic à brancher', status: 'planned', supportsLocalScan: false, supportsApi: true },
-    { id: 'ubisoft', name: 'Ubisoft Connect', detail: 'Intégration du launcher à brancher', status: 'planned', supportsLocalScan: true, supportsApi: false },
-    { id: 'rockstar', name: 'Rockstar Games Launcher', detail: 'Intégration du launcher à brancher', status: 'planned', supportsLocalScan: true, supportsApi: false },
-    { id: 'ea', name: 'EA App', detail: 'Intégration du launcher à brancher', status: 'planned', supportsLocalScan: true, supportsApi: false },
-    { id: 'battlenet', name: 'Battle.net', detail: 'Intégration du launcher à brancher', status: 'planned', supportsLocalScan: true, supportsApi: false },
-    { id: 'gog', name: 'GOG Galaxy', detail: 'Intégration Galaxy à brancher', status: 'planned', supportsLocalScan: true, supportsApi: true },
-    { id: 'xbox', name: 'Xbox / Microsoft Store', detail: 'Intégration Microsoft à brancher', status: 'planned', supportsLocalScan: true, supportsApi: false },
+    { id: 'epic', name: 'Epic Games Store', detail: 'Détection locale des manifests .item', status: 'available', supportsLocalScan: true, supportsApi: true },
+    { id: 'ubisoft', name: 'Ubisoft Connect', detail: 'Détection locale via le registre Windows', status: 'available', supportsLocalScan: true, supportsApi: false },
+    { id: 'rockstar', name: 'Rockstar Games Launcher', detail: 'Détectable via un dossier personnalisé', status: 'available', supportsLocalScan: true, supportsApi: false },
+    { id: 'ea', name: 'EA App', detail: 'Détection locale via le registre Windows', status: 'available', supportsLocalScan: true, supportsApi: false },
+    { id: 'battlenet', name: 'Battle.net', detail: 'Détection locale via le registre Windows', status: 'available', supportsLocalScan: true, supportsApi: false },
+    { id: 'gog', name: 'GOG Galaxy', detail: 'Détection locale (registre et dossiers Galaxy)', status: 'available', supportsLocalScan: true, supportsApi: true },
+    { id: 'xbox', name: 'Xbox / Microsoft Store', detail: 'Détectable via un dossier personnalisé', status: 'available', supportsLocalScan: true, supportsApi: false },
   ];
   for (const adapter of planned) registerAdapter(adapter);
 }
@@ -76,7 +76,7 @@ export function platformStatuses(
     return {
       id: adapter.id,
       name: adapter.name,
-      status: adapter.status,
+      status: count.total > 0 ? 'active' : adapter.status,
       detail: adapter.detail,
       gameCount: count.total,
       installedCount: count.installed,

@@ -347,8 +347,18 @@ button:disabled { cursor: not-allowed; opacity: .5; }
 }
 .field input:focus, .field select:focus { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
 .field input::placeholder { color: #55556a; }
-.field-inline { display: flex; gap: 8px; }
+.field-inline { display: flex; gap: 8px; align-items: center; }
 .field-inline input { flex: 1; }
+.field-inline select { height: 40px; padding: 0 10px; border-radius: 9px; border: 1px solid var(--border); background: #101018; color: var(--text); font-size: 12px; outline: 0; }
+.custom-folder-list { display: flex; flex-direction: column; gap: 7px; }
+.custom-folder-row {
+  display: flex; align-items: center; gap: 9px; padding: 9px 11px; border-radius: 9px;
+  background: #101018; border: 1px solid var(--border); color: var(--dim); font-size: 11.5px;
+}
+.custom-folder-row .path { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--muted); }
+.custom-platform { background: #222230; border-radius: 6px; padding: 3px 7px; color: #c4b5fd; font-size: 10px; text-transform: uppercase; }
+.icon-btn { border: 0; background: transparent; color: var(--dim); display: grid; place-items: center; padding: 3px; border-radius: 6px; }
+.icon-btn:hover { color: #fca5a5; background: #262633; }
 .field-hint { color: var(--dim); font-size: 11px; }
 .inline-link { border: 0; background: transparent; color: var(--accent); padding: 0; font-size: inherit; text-decoration: underline; }
 .toggle-row { display: flex; align-items: center; justify-content: space-between; gap: 18px; background: transparent; border: 0; padding: 0; text-align: left; }

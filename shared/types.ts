@@ -60,6 +60,11 @@ export interface SyncResult {
   errors: string[];
 }
 
+export interface CustomFolder {
+  path: string;
+  platform: PlatformId;
+}
+
 export interface AppSettings {
   steamPath: string;
   steamApiKey: string;
@@ -68,6 +73,7 @@ export interface AppSettings {
   autoSyncOnStart: boolean;
   downloadCovers: boolean;
   accent: 'violet' | 'blue' | 'cyan';
+  customFolders: CustomFolder[];
 }
 
 export type SettingsPatch = Partial<AppSettings>;

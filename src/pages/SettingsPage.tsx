@@ -11,9 +11,13 @@ interface SettingsPageProps {
   onOpenExternal: (url: string) => void;
 }
 
+const PLATFORM_CHOICES = ['steam', 'epic', 'ubisoft', 'rockstar', 'ea', 'battlenet', 'gog', 'xbox'] as const;
+
 export function SettingsPage({ settings, steamPathDetected, appVersion, onSave, onSync, onOpenExternal }: SettingsPageProps) {
   const [form, setForm] = useState<AppSettings>(settings);
   const [saving, setSaving] = useState(false);
+  const [newFolderPath, setNewFolderPath] = useState('');
+  const [newFolderPlatform, setNewFolderPlatform] = useState<(typeof PLATFORM_CHOICES)[number]>('rockstar');
 
   useEffect(() => setForm(settings), [settings]);
 
@@ -127,6 +131,60 @@ export function SettingsPage({ settings, steamPathDetected, appVersion, onSave, 
             onChange={(value) => update('downloadCovers', value)}
           />
           <button type="button" className="btn btn-ghost align-start" onClick={onSync}><Icon name="sync" size={16} /> Synchroniser maintenant</button>
+        </div>
+      </section>
+
+      <section className="settings-section panel">
+        <div className="settings-section-head">
+          <span className="settings-icon tone-cyan"><Icon name="folder" size={20} /></span>
+          <div><h3>Dossiers de jeux personnalisés</h3><p>Pour Rockstar, Xbox ou tout launcher non détecté automatiquement.</p></div>
+        </div>
+        <div className="settings-fields">
+          <div className="custom-folder-list">
+            {form.customFolders.length === 0 ? (
+              <p className="field-hint">Aucun dossier ajouté. Chaque sous-dossier contenant un exécutable sera détecté comme un jeu.</p>
+            ) : (
+              form.customFolders.map((folder, index) => (
+                <div className="custom-folder-row" key={`${folder.path}-${index}`}>
+                  <Icon name="folder" size={16} />
+                  <span className="path">{folder.path}</span>
+                  <span className="custom-platform">{folder.platform}</span>
+                  <button
+                    type="button"
+                    className="icon-btn"
+                    title="Supprimer"
+                    onClick={() => update('customFolders', form.customFolders.filter((_, i) => i !== index))}
+                  >
+                    <Icon name="close" size={15} />
+                  </button>
+                </div>
+              ))
+            )}
+          </div>
+          <div className="field-inline">
+            <input
+              type="text"
+              value={newFolderPath}
+              placeholder="C:\\Jeux\\Rockstar ou /home/user/Jeux"
+              onChange={(event) => setNewFolderPath(event.target.value)}
+            />
+            <select value={newFolderPlatform} onChange={(event) => setNewFolderPlatform(event.target.value as AppSettings['customFolders'][number]['platform'])}>
+              {PLATFORM_CHOICES.map((id) => <option key={id} value={id}>{id}</option>)}
+            </select>
+            <button
+              type="button"
+              className="btn btn-ghost"
+              disabled={!newFolderPath.trim()}
+              onClick={() => {
+                const value = newFolderPath.trim();
+                if (!value) return;
+                update('customFolders', [...form.customFolders.filter((folder) => folder.path !== value), { path: value, platform: newFolderPlatform }]);
+                setNewFolderPath('');
+              }}
+            >
+              <Icon name="plus" size={16} /> Ajouter
+            </button>
+          </div>
         </div>
       </section>
 

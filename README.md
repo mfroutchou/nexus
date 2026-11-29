@@ -6,12 +6,13 @@
 
 NEXUS est une application de bureau (Electron + React + TypeScript) qui centralise vos jeux vidéo dans une seule bibliothèque : détection des jeux installés, synchronisation de la collection en ligne, favoris, recherche, filtres et lancement direct.
 
-> Première version fonctionnelle : détection **Steam réelle** (Windows / Linux / macOS), base de données SQLite locale et architecture d'adaptateurs prête pour les autres plateformes.
+> Détection **Steam réelle** (Windows / Linux / macOS), détection locale d'**Epic Games Store**, **GOG Galaxy**, **Ubisoft Connect**, **EA App**, **Battle.net** et de dossiers personnalisés (Rockstar, Xbox, autres). Base de données SQLite locale.
 
 ## Fonctionnalités de la V1
 
 - **Bibliothèque universelle** : jaquettes, noms, plateforme, recherche instantanée, tri alphabétique / récent / taille / temps de jeu, filtres par plateforme et catégorie, favoris, déduplication.
 - **Détection Steam locale** : recherche automatique de l'installation, lecture de `libraryfolders.vdf` (plusieurs disques) et des `appmanifest_*.acf`, taille sur disque et chemin d'installation.
+- **Autres plateformes** : Epic Games Store (manifests `.item`), GOG Galaxy (registre et dossiers), Ubisoft Connect, EA App et Battle.net (registre Windows des programmes installés), plus des **dossiers personnalisés** configurables pour Rockstar, Xbox ou n'importe quel launcher. Ces sources permettent de retrouver les jeux **installés** ; l'OAuth officiel sera nécessaire pour les jeux possédés non installés.
 - **Bibliothèque en ligne (optionnelle)** : SteamID64 + clé API Web → `GetOwnedGames` pour retrouver les jeux non installés et le temps de jeu. Aucun mot de passe demandé ; la clé est chiffrée dans le trousseau système via `safeStorage`.
 - **Launcher** : ouverture de `steam://rungameid/<appid>` ou lancement de l'exécutable local, indication des jeux en cours.
 - **Synchronisation** : au démarrage, manuelle et automatique (intervalle configurable), journal des synchronisations, gestion des erreurs.
@@ -25,11 +26,11 @@ La dernière version est disponible sur la [page des releases](https://github.co
 
 | Système | Fichier |
 | --- | --- |
-| Windows (installateur) | [NEXUS-1.0.0-win32-x64.exe](https://github.com/mfroutchou/nexus/releases/download/v1.0.0/NEXUS-1.0.0-win32-x64.exe) |
-| Windows (portable) | [NEXUS-Portable-1.0.0-x64.exe](https://github.com/mfroutchou/nexus/releases/download/v1.0.0/NEXUS-Portable-1.0.0-x64.exe) |
-| Linux (AppImage) | [NEXUS-1.0.0-linux-x86_64.AppImage](https://github.com/mfroutchou/nexus/releases/download/v1.0.0/NEXUS-1.0.0-linux-x86_64.AppImage) |
-| Linux (.deb) | [NEXUS-1.0.0-linux-amd64.deb](https://github.com/mfroutchou/nexus/releases/download/v1.0.0/NEXUS-1.0.0-linux-amd64.deb) |
-| macOS (.dmg) | [NEXUS-1.0.0-darwin-arm64.dmg](https://github.com/mfroutchou/nexus/releases/download/v1.0.0/NEXUS-1.0.0-darwin-arm64.dmg) |
+| Windows (installateur) | [NEXUS-1.1.0-win32-x64.exe](https://github.com/mfroutchou/nexus/releases/download/v1.1.0/NEXUS-1.1.0-win32-x64.exe) |
+| Windows (portable) | [NEXUS-Portable-1.1.0-x64.exe](https://github.com/mfroutchou/nexus/releases/download/v1.1.0/NEXUS-Portable-1.1.0-x64.exe) |
+| Linux (AppImage) | [NEXUS-1.1.0-linux-x86_64.AppImage](https://github.com/mfroutchou/nexus/releases/download/v1.1.0/NEXUS-1.1.0-linux-x86_64.AppImage) |
+| Linux (.deb) | [NEXUS-1.1.0-linux-amd64.deb](https://github.com/mfroutchou/nexus/releases/download/v1.1.0/NEXUS-1.1.0-linux-amd64.deb) |
+| macOS (.dmg) | [NEXUS-1.1.0-darwin-arm64.dmg](https://github.com/mfroutchou/nexus/releases/download/v1.1.0/NEXUS-1.1.0-darwin-arm64.dmg) |
 
 ## Démarrage
 
