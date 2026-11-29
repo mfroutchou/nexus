@@ -1,0 +1,107 @@
+export type PlatformId =
+  | 'steam'
+  | 'epic'
+  | 'ubisoft'
+  | 'rockstar'
+  | 'ea'
+  | 'battlenet'
+  | 'gog'
+  | 'xbox';
+
+export interface Game {
+  id: number;
+  externalId: string;
+  platform: PlatformId;
+  name: string;
+  description: string | null;
+  coverUrl: string | null;
+  coverPath: string | null;
+  installPath: string | null;
+  sizeBytes: number;
+  isInstalled: boolean;
+  isFavorite: boolean;
+  playtimeMinutes: number;
+  lastPlayed: number | null;
+  categories: string[];
+  addedAt: number;
+  updatedAt: number;
+}
+
+export interface PlatformStatus {
+  id: PlatformId;
+  name: string;
+  status: 'active' | 'available' | 'planned';
+  detail: string;
+  gameCount: number;
+  installedCount: number;
+}
+
+export interface DashboardStats {
+  owned: number;
+  installed: number;
+  notInstalled: number;
+  connectedPlatforms: number;
+  totalSizeBytes: number;
+  totalPlaytimeMinutes: number;
+  favorites: number;
+}
+
+export interface SyncStatus {
+  running: boolean;
+  lastSyncAt: number | null;
+  lastResult: SyncResult | null;
+}
+
+export interface SyncResult {
+  ok: boolean;
+  added: number;
+  updated: number;
+  message: string;
+  errors: string[];
+}
+
+export interface AppSettings {
+  steamPath: string;
+  steamApiKey: string;
+  steamId: string;
+  syncIntervalMinutes: number;
+  autoSyncOnStart: boolean;
+  downloadCovers: boolean;
+  accent: 'violet' | 'blue' | 'cyan';
+}
+
+export type SettingsPatch = Partial<AppSettings>;
+
+export interface BootstrapData {
+  games: Game[];
+  platforms: PlatformStatus[];
+  stats: DashboardStats;
+  settings: AppSettings;
+  sync: SyncStatus;
+  steamPathDetected: string | null;
+  appVersion: string;
+}
+
+export interface LaunchResult {
+  ok: boolean;
+  message: string;
+  method: 'steam-uri' | 'executable' | null;
+}
+
+export type SyncEvent =
+  | { type: 'start' }
+  | { type: 'progress'; message: string }
+  | { type: 'done'; result: SyncResult };
+
+export interface NexusAPI {
+  bootstrap(): Promise<BootstrapData>;
+  sync(): Promise<SyncResult>;
+  updateSettings(patch: SettingsPatch): Promise<BootstrapData>;
+  toggleFavorite(gameId: number): Promise<void>;
+  getCover(gameId: number): Promise<string | null>;
+  launchGame(gameId: number): Promise<LaunchResult>;
+  isGameRunning(gameId: number): Promise<boolean>;
+  revealGame(gameId: number): Promise<void>;
+  openExternal(url: string): Promise<void>;
+  onSyncEvent(listener: (event: SyncEvent) => void): () => void;
+}

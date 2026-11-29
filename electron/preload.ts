@@ -1,0 +1,22 @@
+/** Pont IPC exposé au renderer (contextIsolation activé, aucun accès Node direct). */
+import { contextBridge, ipcRenderer } from 'electron';
+import type { NexusAPI, SyncEvent } from '../shared/types';
+
+const api: NexusAPI = {
+  bootstrap: () => ipcRenderer.invoke('nexus:bootstrap'),
+  sync: () => ipcRenderer.invoke('nexus:sync'),
+  updateSettings: (patch) => ipcRenderer.invoke('nexus:update-settings', patch),
+  toggleFavorite: (gameId) => ipcRenderer.invoke('nexus:toggle-favorite', gameId),
+  getCover: (gameId) => ipcRenderer.invoke('nexus:get-cover', gameId),
+  launchGame: (gameId) => ipcRenderer.invoke('nexus:launch', gameId),
+  isGameRunning: (gameId) => ipcRenderer.invoke('nexus:is-running', gameId),
+  revealGame: (gameId) => ipcRenderer.invoke('nexus:reveal', gameId),
+  openExternal: (url) => ipcRenderer.invoke('nexus:open-external', url),
+  onSyncEvent: (listener) => {
+    const wrapped = (_event: Electron.IpcRendererEvent, payload: SyncEvent) => listener(payload);
+    ipcRenderer.on('nexus:sync-event', wrapped);
+    return () => ipcRenderer.removeListener('nexus:sync-event', wrapped);
+  },
+};
+
+contextBridge.exposeInMainWorld('nexus', api);

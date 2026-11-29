@@ -1,0 +1,67 @@
+name: Release binaries
+
+on:
+  push:
+    tags:
+      - 'v*'
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    name: Build ${{ matrix.name }}
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: windows
+            os: windows-latest
+            build: npm run dist:win
+          - name: linux
+            os: ubuntu-latest
+            build: npm run dist:linux
+          - name: macos
+            os: macos-latest
+            build: npm run dist:mac
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Installation
+        run: npm ci
+
+      - name: Compilation et binaires
+        shell: bash
+        run: ${{ matrix.build }}
+
+      - name: Archivage des artefacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: nexus-${{ matrix.name }}
+          path: |
+            release/*.exe
+            release/*.zip
+            release/*.AppImage
+            release/*.deb
+            release/*.tar.gz
+            release/*.dmg
+          if-no-files-found: ignore
+
+      - name: Ajout des binaires à la release
+        uses: softprops/action-gh-release@v2
+        with:
+          files: |
+            release/*.exe
+            release/*.zip
+            release/*.AppImage
+            release/*.deb
+            release/*.tar.gz
+            release/*.dmg
+          fail_on_unmatched_files: false
+          generate_release_notes: true

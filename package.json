@@ -1,0 +1,125 @@
+{
+  "name": "nexus-launcher",
+  "productName": "NEXUS",
+  "version": "1.0.0",
+  "description": "NEXUS — Gestionnaire de bibliothèque de jeux vidéo et launcher universel",
+  "main": "dist-electron/main.cjs",
+  "author": {
+    "name": "mfroutchou",
+    "email": "mfroutchou@users.noreply.github.com"
+  },
+  "license": "MIT",
+  "private": true,
+  "homepage": "https://github.com/mfroutchou/nexus#readme",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/mfroutchou/nexus.git"
+  },
+  "bugs": {
+    "url": "https://github.com/mfroutchou/nexus/issues"
+  },
+  "keywords": [
+    "gaming",
+    "launcher",
+    "steam",
+    "bibliotheque",
+    "electron",
+    "react",
+    "typescript",
+    "cross-platform"
+  ],
+  "engines": {
+    "node": ">=22.12.0"
+  },
+  "scripts": {
+    "dev": "concurrently -k -n vite,electron -c cyan,magenta \"vite\" \"wait-on tcp:5173 && electron .\"",
+    "build:electron": "esbuild electron/main.ts --bundle --platform=node --format=cjs --target=node22 --external:electron --external:better-sqlite3 --outfile=dist-electron/main.cjs && esbuild electron/preload.ts --bundle --platform=node --format=cjs --target=node22 --external:electron --outfile=dist-electron/preload.cjs",
+    "build": "npm run build:electron && vite build",
+    "start": "electron .",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "dist": "npm run build && electron-builder",
+    "dist:dir": "npm run build && electron-builder --dir",
+    "dist:win": "npm run build && electron-builder --win",
+    "dist:linux": "npm run build && electron-builder --linux",
+    "dist:mac": "npm run build && electron-builder --mac"
+  },
+  "build": {
+    "appId": "com.mfroutchou.nexus",
+    "productName": "NEXUS",
+    "copyright": "Copyright © 2026 mfroutchou",
+    "icon": "build/icon.png",
+    "publish": null,
+    "artifactName": "NEXUS-${version}-${platform}-${arch}.${ext}",
+    "directories": {
+      "output": "release",
+      "buildResources": "build"
+    },
+    "files": [
+      "dist-electron/**/*",
+      "dist/**/*",
+      "package.json"
+    ],
+    "win": {
+      "target": [
+        "nsis",
+        "portable"
+      ]
+    },
+    "nsis": {
+      "oneClick": false,
+      "perMachine": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "NEXUS"
+    },
+    "portable": {
+      "artifactName": "NEXUS-Portable-${version}-${arch}.${ext}"
+    },
+    "linux": {
+      "category": "Game",
+      "description": "Bibliothèque de jeux vidéo et launcher universel",
+      "target": [
+        "AppImage",
+        "deb",
+        "tar.gz"
+      ]
+    },
+    "mac": {
+      "category": "public.app-category.games",
+      "target": [
+        "dmg",
+        "zip"
+      ]
+    }
+  },
+  "dependencies": {
+    "better-sqlite3": "^13.2.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
+  },
+  "devDependencies": {
+    "@tailwindcss/vite": "^4.3.5",
+    "@types/better-sqlite3": "^7.6.13",
+    "@types/node": "^26.6.11",
+    "@types/react": "^19.3.3",
+    "@types/react-dom": "^19.3.0",
+    "@vitejs/plugin-react": "^6.3.0",
+    "concurrently": "^10.0.7",
+    "electron": "^45.5.0",
+    "electron-builder": "^26.18.0",
+    "esbuild": "^0.28.2",
+    "tailwindcss": "^4.3.5",
+    "typescript": "^5.9.3",
+    "vite": "^8.4.0",
+    "vitest": "^5.1.2",
+    "wait-on": "^9.5.1"
+  },
+  "allowScripts": {
+    "electron@45.5.0": true,
+    "esbuild@0.28.2": true,
+    "better-sqlite3@13.2.0": true,
+    "electron-winstaller@5.4.0": true
+  }
+}
