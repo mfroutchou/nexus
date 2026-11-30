@@ -9,6 +9,8 @@ import { authorizeWithBrowser, refreshEpicAccessToken } from './epicOAuth';
 import { fetchGogLibrary } from './gogApi';
 import { authorizeGogWithBrowser, exchangeGogCode, refreshGogToken } from './gogOAuth';
 import { isGameRunning, launchGame, revealGame } from './launcher';
+import { buildXboxTokenChain, fetchXboxLibrary } from './xboxApi';
+import { authorizeXboxWithBrowser, refreshXboxAccessToken } from './xboxOAuth';
 import { scanLocalPlatforms } from './localPlatforms';
 import { decryptSecret, encryptSecret } from './secureStore';
 import { findSteamPath } from './steam';
@@ -24,6 +26,7 @@ import type {
   SettingsPatch,
   SyncEvent,
   SyncResult,
+  XboxConnectInput,
 } from '../shared/types';
 
 const dbPath = path.join(app.getPath('userData'), 'nexus.db');
@@ -40,7 +43,7 @@ function emit(event: SyncEvent): void {
 
 function currentSettings(): AppSettings {
   const settings = db.getSettings();
-  registerDefaultAdapters(settings.steamPath, settings.epicConnected, settings.gogConnected);
+  registerDefaultAdapters(settings.steamPath, settings.epicConnected, settings.gogConnected, settings.xboxConnected);
   return settings;
 }
 
@@ -93,6 +96,19 @@ async function syncGogOnline(settings: AppSettings): Promise<GameUpsert[]> {
   return fetchGogLibrary(tokens.accessToken);
 }
 
+async function syncXboxOnline(settings: AppSettings): Promise<GameUpsert[]> {
+  const clientId = settings.xboxClientId.trim();
+  const refreshToken = decryptSecret(settings.xboxRefreshToken);
+  if (!settings.xboxConnected || !clientId || !refreshToken) return [];
+  emit({ type: 'progress', message: 'Récupération de la bibliothèque Xbox en ligne…' });
+  const tokens = await refreshXboxAccessToken(refreshToken, clientId);
+  const nextRefreshToken = tokens.refreshToken || refreshToken;
+  if (nextRefreshToken !== refreshToken) db.setSetting('xboxRefreshToken', encryptSecret(nextRefreshToken));
+  const chain = await buildXboxTokenChain(tokens.accessToken);
+  if (chain.xuid && chain.xuid !== settings.xboxXuid) db.setSetting('xboxXuid', chain.xuid);
+  return fetchXboxLibrary(chain);
+}
+
 function bootstrap(): BootstrapData {
   const settings = currentSettings();
   const games = db.getGames();
@@ -118,6 +134,7 @@ function bootstrap(): BootstrapData {
       epicClientSecret: maskedSecret(settings.epicClientSecret),
       epicRefreshToken: '',
       gogRefreshToken: '',
+      xboxRefreshToken: '',
     },
     sync: {
       running: syncing,
@@ -140,7 +157,7 @@ async function performSync(): Promise<SyncResult> {
 
   try {
     const settings = currentSettings();
-    registerDefaultAdapters(settings.steamPath, settings.epicConnected, settings.gogConnected);
+    registerDefaultAdapters(settings.steamPath, settings.epicConnected, settings.gogConnected, settings.xboxConnected);
     const snapshots: GameUpsert[] = [];
 
     for (const adapter of getAdapters()) {
@@ -193,6 +210,13 @@ async function performSync(): Promise<SyncResult> {
         snapshots.push(...(await syncGogOnline(settings)));
       } catch (error) {
         result.errors.push(`GOG en ligne : ${error instanceof Error ? error.message : String(error)}`);
+      }
+    }
+    if (settings.xboxConnected) {
+      try {
+        snapshots.push(...(await syncXboxOnline(settings)));
+      } catch (error) {
+        result.errors.push(`Xbox en ligne : ${error instanceof Error ? error.message : String(error)}`);
       }
     }
 
@@ -289,6 +313,15 @@ function registerIpc(): void {
       db.setSetting('epicRefreshToken', '');
       db.setSetting('epicAccountId', '');
     }
+    if (patch.xboxClientId !== undefined) {
+      const value = String(patch.xboxClientId).trim();
+      if (value !== before.xboxClientId) {
+        db.setSetting('xboxClientId', value);
+        db.setSetting('xboxConnected', false);
+        db.setSetting('xboxRefreshToken', '');
+        db.setSetting('xboxXuid', '');
+      }
+    }
 
     if (patch.syncIntervalMinutes !== undefined) {
       const minutes = Number(patch.syncIntervalMinutes);
@@ -309,7 +342,7 @@ function registerIpc(): void {
 
     const settings = db.getSettings();
     scheduleSync(settings.syncIntervalMinutes);
-    registerDefaultAdapters(settings.steamPath, settings.epicConnected, settings.gogConnected);
+    registerDefaultAdapters(settings.steamPath, settings.epicConnected, settings.gogConnected, settings.xboxConnected);
     return bootstrap();
   });
 
@@ -338,7 +371,7 @@ function registerIpc(): void {
       db.setSetting('epicConnected', true);
       db.setSetting('epicAccountId', tokens.accountId);
       const updated = db.getSettings();
-      registerDefaultAdapters(updated.steamPath, true, updated.gogConnected);
+      registerDefaultAdapters(updated.steamPath, true, updated.gogConnected, updated.xboxConnected);
       return {
         ok: true,
         message: 'Compte Epic connecté. Lancez une synchronisation pour charger vos jeux.',
@@ -354,7 +387,7 @@ function registerIpc(): void {
     db.setSetting('epicRefreshToken', '');
     db.setSetting('epicAccountId', '');
     const updated = db.getSettings();
-    registerDefaultAdapters(updated.steamPath, false, updated.gogConnected);
+    registerDefaultAdapters(updated.steamPath, false, updated.gogConnected, updated.xboxConnected);
     return bootstrap();
   });
 
@@ -369,7 +402,7 @@ function registerIpc(): void {
       db.setSetting('gogConnected', true);
       db.setSetting('gogUserId', tokens.userId);
       const updated = db.getSettings();
-      registerDefaultAdapters(updated.steamPath, updated.epicConnected, true);
+      registerDefaultAdapters(updated.steamPath, updated.epicConnected, true, updated.xboxConnected);
       return {
         ok: true,
         message: 'Compte GOG connecté. Lancez une synchronisation pour charger vos jeux.',
@@ -385,7 +418,47 @@ function registerIpc(): void {
     db.setSetting('gogRefreshToken', '');
     db.setSetting('gogUserId', '');
     const updated = db.getSettings();
-    registerDefaultAdapters(updated.steamPath, updated.epicConnected, false);
+    registerDefaultAdapters(updated.steamPath, updated.epicConnected, false, updated.xboxConnected);
+    return bootstrap();
+  });
+
+  ipcMain.handle('nexus:xbox-connect', async (_event, input: XboxConnectInput): Promise<AccountConnectResult> => {
+    const clientId = String(input?.clientId ?? '').trim();
+    if (!clientId) {
+      return { ok: false, message: 'Renseignez le Client ID de votre application Azure.', accountId: null };
+    }
+    try {
+      const tokens = await authorizeXboxWithBrowser(clientId);
+      if (!tokens.refreshToken) {
+        return {
+          ok: false,
+          message: 'Microsoft n’a pas renvoyé de jeton de rafraîchissement. Vérifiez le scope « offline_access » de votre app Azure.',
+          accountId: null,
+        };
+      }
+      const chain = await buildXboxTokenChain(tokens.accessToken);
+      db.setSetting('xboxClientId', clientId);
+      db.setSetting('xboxRefreshToken', encryptSecret(tokens.refreshToken));
+      db.setSetting('xboxConnected', true);
+      db.setSetting('xboxXuid', chain.xuid);
+      const updated = db.getSettings();
+      registerDefaultAdapters(updated.steamPath, updated.epicConnected, updated.gogConnected, true);
+      return {
+        ok: true,
+        message: 'Compte Xbox connecté. Lancez une synchronisation pour charger vos jeux.',
+        accountId: chain.xuid || null,
+      };
+    } catch (error) {
+      return { ok: false, message: error instanceof Error ? error.message : String(error), accountId: null };
+    }
+  });
+
+  ipcMain.handle('nexus:xbox-disconnect', () => {
+    db.setSetting('xboxConnected', false);
+    db.setSetting('xboxRefreshToken', '');
+    db.setSetting('xboxXuid', '');
+    const updated = db.getSettings();
+    registerDefaultAdapters(updated.steamPath, updated.epicConnected, updated.gogConnected, false);
     return bootstrap();
   });
 

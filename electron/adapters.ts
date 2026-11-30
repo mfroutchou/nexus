@@ -54,7 +54,12 @@ export function createSteamAdapter(steamPathOverride: string): PlatformAdapter {
 }
 
 /** Déclaration des futures intégrations : il suffit d'implémenter `scan`. */
-export function registerDefaultAdapters(steamPathOverride: string, epicConnected = false, gogConnected = false): void {
+export function registerDefaultAdapters(
+  steamPathOverride: string,
+  epicConnected = false,
+  gogConnected = false,
+  xboxConnected = false,
+): void {
   registerAdapter(createSteamAdapter(steamPathOverride));
   const planned: Array<Omit<PlatformAdapter, 'scan'>> = [
     {
@@ -79,7 +84,14 @@ export function registerDefaultAdapters(steamPathOverride: string, epicConnected
       supportsLocalScan: true,
       supportsApi: true,
     },
-    { id: 'xbox', name: 'Xbox / Microsoft Store', detail: 'Détection locale des paquets Appx (Windows)', status: 'available', supportsLocalScan: true, supportsApi: false },
+    {
+      id: 'xbox',
+      name: 'Xbox / Microsoft Store',
+      detail: xboxConnected ? 'Paquets Appx + bibliothèque Xbox en ligne' : 'Paquets Appx (connexion Xbox optionnelle)',
+      status: xboxConnected ? 'active' : 'available',
+      supportsLocalScan: true,
+      supportsApi: true,
+    },
   ];
   for (const adapter of planned) registerAdapter(adapter);
 }

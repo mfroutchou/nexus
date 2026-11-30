@@ -1,7 +1,7 @@
 {
   "name": "nexus-launcher",
   "productName": "NEXUS",
-  "version": "1.4.0",
+  "version": "1.5.0",
   "description": "NEXUS — Gestionnaire de bibliothèque de jeux vidéo et launcher universel",
   "main": "dist-electron/main.cjs",
   "author": {

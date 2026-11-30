@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import type { AccountConnectResult, AppSettings, EpicConnectInput, EpicConnectResult, SettingsPatch } from '../../shared/types';
+import type { AccountConnectResult, AppSettings, EpicConnectInput, EpicConnectResult, SettingsPatch, XboxConnectInput } from '../../shared/types';
 import { Icon } from '../components/Icon';
 
 interface SettingsPageProps {
@@ -13,6 +13,8 @@ interface SettingsPageProps {
   onEpicDisconnect: () => Promise<void>;
   onGogConnect: () => Promise<AccountConnectResult>;
   onGogDisconnect: () => Promise<void>;
+  onXboxConnect: (input: XboxConnectInput) => Promise<AccountConnectResult>;
+  onXboxDisconnect: () => Promise<void>;
 }
 
 const PLATFORM_CHOICES = ['steam', 'epic', 'ubisoft', 'rockstar', 'ea', 'battlenet', 'gog', 'xbox'] as const;
@@ -28,6 +30,8 @@ export function SettingsPage({
   onEpicDisconnect,
   onGogConnect,
   onGogDisconnect,
+  onXboxConnect,
+  onXboxDisconnect,
 }: SettingsPageProps) {
   const [form, setForm] = useState<AppSettings>(settings);
   const [saving, setSaving] = useState(false);
@@ -35,6 +39,8 @@ export function SettingsPage({
   const [epicMessage, setEpicMessage] = useState<{ text: string; ok: boolean } | null>(null);
   const [gogBusy, setGogBusy] = useState(false);
   const [gogMessage, setGogMessage] = useState<{ text: string; ok: boolean } | null>(null);
+  const [xboxBusy, setXboxBusy] = useState(false);
+  const [xboxMessage, setXboxMessage] = useState<{ text: string; ok: boolean } | null>(null);
   const [newFolderPath, setNewFolderPath] = useState('');
   const [newFolderPlatform, setNewFolderPlatform] = useState<(typeof PLATFORM_CHOICES)[number]>('rockstar');
 
@@ -54,6 +60,7 @@ export function SettingsPage({
         epicClientId: form.epicClientId,
         epicClientSecret: form.epicClientSecret,
         epicDeploymentId: form.epicDeploymentId,
+        xboxClientId: form.xboxClientId,
         syncIntervalMinutes: form.syncIntervalMinutes,
         autoSyncOnStart: form.autoSyncOnStart,
         downloadCovers: form.downloadCovers,
@@ -111,6 +118,33 @@ export function SettingsPage({
       setGogMessage({ text: 'Compte GOG déconnecté.', ok: true });
     } finally {
       setGogBusy(false);
+    }
+  };
+
+  const connectXbox = async () => {
+    if (!form.xboxClientId.trim()) {
+      setXboxMessage({ text: 'Renseignez d’abord le Client ID Azure.', ok: false });
+      return;
+    }
+    setXboxBusy(true);
+    setXboxMessage(null);
+    try {
+      const result = await onXboxConnect({ clientId: form.xboxClientId });
+      setXboxMessage({ text: result.message, ok: result.ok });
+    } catch (error) {
+      setXboxMessage({ text: error instanceof Error ? error.message : 'Connexion Xbox impossible.', ok: false });
+    } finally {
+      setXboxBusy(false);
+    }
+  };
+
+  const disconnectXbox = async () => {
+    setXboxBusy(true);
+    try {
+      await onXboxDisconnect();
+      setXboxMessage({ text: 'Compte Xbox déconnecté.', ok: true });
+    } finally {
+      setXboxBusy(false);
     }
   };
 
@@ -253,6 +287,45 @@ export function SettingsPage({
             </button>
             {settings.gogConnected ? (
               <button type="button" className="btn btn-ghost" disabled={gogBusy} onClick={() => void disconnectGog()}>Déconnecter</button>
+            ) : null}
+          </div>
+        </div>
+      </section>
+
+      <section className="settings-section panel">
+        <div className="settings-section-head">
+          <span className="settings-icon tone-blue"><Icon name="gamepad" size={20} /></span>
+          <div>
+            <h3>Xbox <small className={`connection-badge ${settings.xboxConnected ? 'online' : ''}`}>{settings.xboxConnected ? 'Connecté' : 'Non connecté'}</small></h3>
+            <p>Pour récupérer vos jeux Xbox possédés mais non installés.</p>
+          </div>
+        </div>
+        <div className="settings-fields">
+          <div className="field-hint">
+            Dans <button type="button" className="link-button" onClick={() => onOpenExternal('https://portal.azure.com/#blade/Microsoft_AAD_RegisteredApps/ApplicationsListBlade')}>Azure → App registrations</button>,
+            créez une application, ajoutez la plateforme <strong>Mobile and desktop applications</strong> avec l'URI de redirection
+            <code> http://localhost:47778/callback</code>, puis copiez l'<strong>ID d'application (client ID)</strong>.
+            <br />Ce n'est <strong>pas un PAT</strong> et aucun secret n'est nécessaire. Aucun mot de passe n'est demandé dans NEXUS.
+            {settings.xboxXuid ? <><br />XUID connecté : <code>{settings.xboxXuid}</code></> : null}
+          </div>
+          <label className="field">
+            <span>Client ID Azure</span>
+            <input
+              type="text"
+              value={form.xboxClientId}
+              onChange={(event) => update('xboxClientId', event.target.value)}
+              placeholder="00000000-0000-0000-0000-000000000000"
+              autoComplete="off"
+              spellCheck={false}
+            />
+          </label>
+          {xboxMessage ? <p className={`settings-notice ${xboxMessage.ok ? 'success' : 'error'}`}>{xboxMessage.text}</p> : null}
+          <div className="field-inline">
+            <button type="button" className="btn btn-ghost" disabled={xboxBusy} onClick={() => void connectXbox()}>
+              <Icon name="gamepad" size={16} /> {xboxBusy ? 'Connexion…' : settings.xboxConnected ? 'Reconnecter Xbox' : 'Se connecter avec Xbox'}
+            </button>
+            {settings.xboxConnected ? (
+              <button type="button" className="btn btn-ghost" disabled={xboxBusy} onClick={() => void disconnectXbox()}>Déconnecter</button>
             ) : null}
           </div>
         </div>

@@ -6,14 +6,14 @@
 
 NEXUS est une application de bureau (Electron + React + TypeScript) qui centralise vos jeux vidéo dans une seule bibliothèque : détection des jeux installés, synchronisation de la collection en ligne, favoris, recherche, filtres et lancement direct.
 
-> Détection **Steam réelle** (Windows / Linux / macOS), détection locale d'**Epic**, **GOG**, **Ubisoft**, **EA**, **Battle.net**, **Rockstar** et **Xbox**, connexions **Epic OAuth** et **GOG Galaxy** pour les jeux possédés non installés, et dossiers personnalisés pour les autres launchers. Base de données SQLite locale.
+> Détection **Steam réelle** (Windows / Linux / macOS), détection locale d'**Epic**, **GOG**, **Ubisoft**, **EA**, **Battle.net**, **Rockstar** et **Xbox**, connexions **Epic OAuth**, **GOG Galaxy** et **Xbox** pour les jeux possédés non installés, et dossiers personnalisés pour les autres launchers. Base de données SQLite locale.
 
 ## Fonctionnalités de la V1
 
 - **Bibliothèque universelle** : jaquettes, noms, plateforme, recherche instantanée, tri alphabétique / récent / taille / temps de jeu, filtres par plateforme et catégorie, favoris, déduplication.
 - **Détection Steam locale** : recherche automatique de l'installation, lecture de `libraryfolders.vdf` (plusieurs disques) et des `appmanifest_*.acf`, taille sur disque et chemin d'installation.
 - **Autres plateformes** : Epic Games Store (manifests `.item`), GOG Galaxy (registre et dossiers), Ubisoft Connect, EA App et Battle.net (registre Windows), **Rockstar Games** (registre et dossiers) et **Xbox / Microsoft Store** (paquets Appx), plus des **dossiers personnalisés** configurables pour n'importe quel launcher. Ces sources retrouvent les jeux **installés**.
-- **Bibliothèques en ligne (optionnelles)** : SteamID64 + clé API Web → `GetOwnedGames` officiel ; connexion **Epic OAuth** (identifiants développeur) et **GOG Galaxy** → bibliothèques complètes, installées ou non. Aucun mot de passe n'est demandé ; jetons et clés sont chiffrés via `safeStorage`.
+- **Bibliothèques en ligne (optionnelles)** : SteamID64 + clé API Web → `GetOwnedGames` officiel ; connexion **Epic OAuth** (identifiants développeur), **GOG Galaxy** et **Xbox** (client Azure public + jetons Xbox Live) → bibliothèques complètes, installées ou non. Aucun mot de passe n'est demandé ; jetons et clés sont chiffrés via `safeStorage`.
 - **Launcher** : ouverture de `steam://rungameid/<appid>` ou lancement de l'exécutable local, indication des jeux en cours.
 - **Synchronisation** : au démarrage, manuelle et automatique (intervalle configurable), journal des synchronisations, gestion des erreurs.
 - **Tableau de bord** : jeux possédés / installés / non installés, plateformes actives, espace disque et temps de jeu.
@@ -26,11 +26,11 @@ La dernière version est disponible sur la [page des releases](https://github.co
 
 | Système | Fichier |
 | --- | --- |
-| Windows (installateur) | [NEXUS-1.4.0-win32-x64.exe](https://github.com/mfroutchou/nexus/releases/download/v1.4.0/NEXUS-1.4.0-win32-x64.exe) |
-| Windows (portable) | [NEXUS-Portable-1.4.0-x64.exe](https://github.com/mfroutchou/nexus/releases/download/v1.4.0/NEXUS-Portable-1.4.0-x64.exe) |
-| Linux (AppImage) | [NEXUS-1.4.0-linux-x86_64.AppImage](https://github.com/mfroutchou/nexus/releases/download/v1.4.0/NEXUS-1.4.0-linux-x86_64.AppImage) |
-| Linux (.deb) | [NEXUS-1.4.0-linux-amd64.deb](https://github.com/mfroutchou/nexus/releases/download/v1.4.0/NEXUS-1.4.0-linux-amd64.deb) |
-| macOS (.dmg) | [NEXUS-1.4.0-darwin-arm64.dmg](https://github.com/mfroutchou/nexus/releases/download/v1.4.0/NEXUS-1.4.0-darwin-arm64.dmg) |
+| Windows (installateur) | [NEXUS-1.5.0-win32-x64.exe](https://github.com/mfroutchou/nexus/releases/download/v1.5.0/NEXUS-1.5.0-win32-x64.exe) |
+| Windows (portable) | [NEXUS-Portable-1.5.0-x64.exe](https://github.com/mfroutchou/nexus/releases/download/v1.5.0/NEXUS-Portable-1.5.0-x64.exe) |
+| Linux (AppImage) | [NEXUS-1.5.0-linux-x86_64.AppImage](https://github.com/mfroutchou/nexus/releases/download/v1.5.0/NEXUS-1.5.0-linux-x86_64.AppImage) |
+| Linux (.deb) | [NEXUS-1.5.0-linux-amd64.deb](https://github.com/mfroutchou/nexus/releases/download/v1.5.0/NEXUS-1.5.0-linux-amd64.deb) |
+| macOS (.dmg) | [NEXUS-1.5.0-darwin-arm64.dmg](https://github.com/mfroutchou/nexus/releases/download/v1.5.0/NEXUS-1.5.0-darwin-arm64.dmg) |
 
 ## Démarrage
 
@@ -73,9 +73,22 @@ Les jeux déjà installés restent détectés localement même sans connexion. L
 
 Dans **Paramètres → GOG Galaxy**, cliquez sur **Se connecter avec GOG**. Une fenêtre intégrée ouvre la page d'authentification officielle : connectez-vous et acceptez. NEXUS récupère alors la liste des produits possédés via les API utilisées par Galaxy. Aucun mot de passe n'est saisi dans NEXUS ; le jeton de rafraîchissement est chiffré via `safeStorage`.
 
+## Configuration de Xbox (jeux possédés non installés)
+
+Cette intégration est **communautaire** : elle utilise un client Microsoft public et les jetons Xbox Live, pas une API d'entreprise.
+
+1. Ouvrez [Azure Portal → App registrations](https://portal.azure.com/#blade/Microsoft_AAD_RegisteredApps/ApplicationsListBlade) avec votre compte Microsoft.
+2. Créez une inscription d'application (types de comptes : *Personal Microsoft accounts* suffisent).
+3. Dans **Authentication**, ajoutez la plateforme **Mobile and desktop applications** et l'URI de redirection exacte `http://localhost:47778/callback`.
+4. Copiez l'**ID d'application (client ID)**. Ce n'est **ni un PAT, ni un secret** : NEXUS n'en demande aucun.
+5. Dans NEXUS : **Paramètres → Xbox**, collez le Client ID puis cliquez sur **Se connecter avec Xbox**. Le navigateur Microsoft s'ouvre ; validez la connexion.
+6. Lancez une **synchronisation** : NEXUS récupère le XUID, appelle TitleHub et ajoute vos titres possédés.
+
+Le jeton de rafraîchissement est chiffré via `safeStorage`. Les paquets Appx installés restent détectés localement même sans connexion.
+
 ## Limites des autres plateformes
 
-Pour **Rockstar**, **Ubisoft Connect**, **EA App** et **Battle.net**, il n'existe pas d'API publique permettant à une application tierce de lister les jeux possédés. Leur connexion doit être reproduite (mot de passe / 2FA / endpoints privés), ce que NEXUS refuse de faire. Ces plateformes restent limitées à la **détection des jeux installés** (registre Windows, manifests, dossiers personnalisés). Pour Xbox / Microsoft Store, les API d'entitlement sont réservées aux services de développeurs de jeux (X-token / Partner Center) ; la détection locale des paquets Appx reste disponible.
+Pour **Rockstar**, **Ubisoft Connect**, **EA App** et **Battle.net**, il n'existe pas d'API publique permettant à une application tierce de lister les jeux possédés. Leur connexion devrait être reproduite (mot de passe / 2FA / endpoints privés), ce que NEXUS refuse de faire. Ces plateformes restent limitées à la **détection des jeux installés** (registre Windows, manifests, dossiers personnalisés).
 
 ## Architecture
 
@@ -102,8 +115,8 @@ Implémentez `PlatformAdapter` dans `electron/adapters.ts` puis enregistrez-le a
 
 ## Roadmap
 
-1. Intégrations officielles : Epic Games, GOG Galaxy, Ubisoft Connect, Rockstar, EA App, Battle.net, Xbox.
-2. Authentification OAuth native par plateforme, sans saisie de mot de passe.
+1. Intégrations officielles supplémentaires : Ubisoft Connect, Rockstar, EA App, Battle.net (lorsqu'une API publique existera).
+2. Auth OAuth native pour toutes les plateformes qui le permettent, sans saisie de mot de passe.
 3. Statistiques de jeu avancées et historique des sessions.
 4. Interface personnalisable (mises en page, thèmes) et raccourcis clavier étendus.
 5. Mise à jour automatique de l'application et installateurs signés.

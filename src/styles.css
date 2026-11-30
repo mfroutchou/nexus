@@ -360,6 +360,10 @@ button:disabled { cursor: not-allowed; opacity: .5; }
 .icon-btn { border: 0; background: transparent; color: var(--dim); display: grid; place-items: center; padding: 3px; border-radius: 6px; }
 .icon-btn:hover { color: #fca5a5; background: #262633; }
 .field-hint { color: var(--dim); font-size: 11px; }
+
+.link-button { padding: 0; border: 0; background: none; color: var(--accent); font: inherit; cursor: pointer; text-decoration: underline; }
+
+.link-button:hover { filter: brightness(1.15); }
 .inline-link { border: 0; background: transparent; color: var(--accent); padding: 0; font-size: inherit; text-decoration: underline; }
 .connection-badge { margin-left: 8px; padding: 2px 7px; border-radius: 999px; background: #272733; color: var(--dim); font-size: 10px; font-weight: 600; vertical-align: middle; }
 .connection-badge.online { background: rgba(52, 211, 153, .15); color: #6ee7b7; }

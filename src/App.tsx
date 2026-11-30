@@ -254,6 +254,14 @@ export default function App() {
               onGogDisconnect={async () => {
                 setData(await window.nexus.gogDisconnect());
               }}
+              onXboxConnect={async (input) => {
+                const result = await window.nexus.xboxConnect(input);
+                if (result.ok) await refresh();
+                return result;
+              }}
+              onXboxDisconnect={async () => {
+                setData(await window.nexus.xboxDisconnect());
+              }}
             />
           ) : null}
         </div>

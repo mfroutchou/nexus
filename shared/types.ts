@@ -78,6 +78,10 @@ export interface AppSettings {
   gogRefreshToken: string;
   gogConnected: boolean;
   gogUserId: string;
+  xboxClientId: string;
+  xboxRefreshToken: string;
+  xboxConnected: boolean;
+  xboxXuid: string;
   syncIntervalMinutes: number;
   autoSyncOnStart: boolean;
   downloadCovers: boolean;
@@ -101,6 +105,10 @@ export interface AccountConnectResult {
   ok: boolean;
   message: string;
   accountId: string | null;
+}
+
+export interface XboxConnectInput {
+  clientId: string;
 }
 
 export type SettingsPatch = Partial<AppSettings>;
@@ -134,6 +142,8 @@ export interface NexusAPI {
   epicDisconnect(): Promise<BootstrapData>;
   gogConnect(): Promise<AccountConnectResult>;
   gogDisconnect(): Promise<BootstrapData>;
+  xboxConnect(input: XboxConnectInput): Promise<AccountConnectResult>;
+  xboxDisconnect(): Promise<BootstrapData>;
   toggleFavorite(gameId: number): Promise<void>;
   getCover(gameId: number): Promise<string | null>;
   launchGame(gameId: number): Promise<LaunchResult>;
