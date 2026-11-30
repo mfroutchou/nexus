@@ -84,5 +84,5 @@ export async function installUpdate(
   );
   child.unref();
   setTimeout(() => app.quit(), 700);
-  return { started: true, message: 'Mise à jour lancée. NEXUS va redémarrer avec la dernière version.' };
+  return { started: true, message: 'Mise à jour lancée. NEXUS se ferme pour permettre l’installation.' };
 }

@@ -27,11 +27,11 @@ La dernière version est disponible sur la [page des releases](https://github.co
 
 | Système | Fichier |
 | --- | --- |
-| Windows (installateur) | [NEXUS-1.6.2-win32-x64.exe](https://github.com/mfroutchou/nexus/releases/download/v1.6.2/NEXUS-1.6.2-win32-x64.exe) |
-| Windows (portable) | [NEXUS-Portable-1.6.2-x64.exe](https://github.com/mfroutchou/nexus/releases/download/v1.6.2/NEXUS-Portable-1.6.2-x64.exe) |
-| Linux (AppImage) | [NEXUS-1.6.2-linux-x86_64.AppImage](https://github.com/mfroutchou/nexus/releases/download/v1.6.2/NEXUS-1.6.2-linux-x86_64.AppImage) |
-| Linux (.deb) | [NEXUS-1.6.2-linux-amd64.deb](https://github.com/mfroutchou/nexus/releases/download/v1.6.2/NEXUS-1.6.2-linux-amd64.deb) |
-| macOS (.dmg) | [NEXUS-1.6.2-darwin-arm64.dmg](https://github.com/mfroutchou/nexus/releases/download/v1.6.2/NEXUS-1.6.2-darwin-arm64.dmg) |
+| Windows (installateur) | [NEXUS-1.6.3-win32-x64.exe](https://github.com/mfroutchou/nexus/releases/download/v1.6.3/NEXUS-1.6.3-win32-x64.exe) |
+| Windows (portable) | [NEXUS-Portable-1.6.3-x64.exe](https://github.com/mfroutchou/nexus/releases/download/v1.6.3/NEXUS-Portable-1.6.3-x64.exe) |
+| Linux (AppImage) | [NEXUS-1.6.3-linux-x86_64.AppImage](https://github.com/mfroutchou/nexus/releases/download/v1.6.3/NEXUS-1.6.3-linux-x86_64.AppImage) |
+| Linux (.deb) | [NEXUS-1.6.3-linux-amd64.deb](https://github.com/mfroutchou/nexus/releases/download/v1.6.3/NEXUS-1.6.3-linux-amd64.deb) |
+| macOS (.dmg) | [NEXUS-1.6.3-darwin-arm64.dmg](https://github.com/mfroutchou/nexus/releases/download/v1.6.3/NEXUS-1.6.3-darwin-arm64.dmg) |
 
 ## Mises à jour
 
