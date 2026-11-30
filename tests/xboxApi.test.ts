@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { parseXboxTitles, parseXboxTokenClaims } from '../electron/xboxApi';
+import { parseDisplayCatalog, parseXboxTitles, parseXboxTokenClaims } from '../electron/xboxApi';
 import { buildXboxAuthorizeUrl } from '../electron/xboxOAuth';
 
 function jwt(payload: object): string {
@@ -23,9 +23,17 @@ describe('bibliothèque Xbox', () => {
           images: [{ type: 'BoxArt', url: '//store-images.s-microsoft.com/forza.jpg' }],
         },
         { name: 'Une application', type: 'App' },
+        { name: 'Un bundle', type: 'Game', isBundle: true },
+        { name: 'Titre masqué', type: 'Game', titleHistory: { visible: false } },
+        {
+          name: 'Sans images',
+          type: 'Game',
+          titleId: '999',
+          displayImage: 'http://store-images.s-microsoft.com/image/apps.123',
+        },
       ],
     });
-    expect(games).toHaveLength(1);
+    expect(games).toHaveLength(2);
     expect(games[0]).toMatchObject({
       externalId: 'xbox-lib-12345678',
       platform: 'xbox',
@@ -33,6 +41,27 @@ describe('bibliothèque Xbox', () => {
       coverUrl: 'https://store-images.s-microsoft.com/forza.jpg',
       isInstalled: false,
     });
+    expect(games[1]?.coverUrl).toBe('https://store-images.s-microsoft.com/image/apps.123');
+  });
+
+  it('récupère une jaquette depuis le catalogue Microsoft', () => {
+    const covers = parseDisplayCatalog({
+      Products: [
+        {
+          ProductId: '9NBLGGH123',
+          LocalizedProperties: [
+            {
+              ProductTitle: 'Un jeu',
+              Images: [
+                { ImagePurpose: 'Screenshot', Uri: '//cdn/screenshot.jpg' },
+                { ImagePurpose: 'BoxArt', Uri: 'http://cdn/cover.jpg' },
+              ],
+            },
+          ],
+        },
+      ],
+    });
+    expect(covers.get('9NBLGGH123')).toBe('https://cdn/cover.jpg');
   });
 
   it('construit l’URL de connexion Microsoft avec la redirection locale', () => {

@@ -92,35 +92,126 @@ interface XboxTitle {
   titleId?: string;
   pfn?: string;
   serviceConfigId?: string;
+  windowsPhoneProductId?: string;
+  bingId?: string;
+  isBundle?: boolean;
+  displayImage?: string;
   images?: Array<{ type?: string; url?: string }>;
+  detail?: { shortDescription?: string; description?: string };
+  titleHistory?: { visible?: boolean };
 }
 
-/** Analyse la réponse TitleHub en jeux NEXUS. */
-export function parseXboxTitles(payload: unknown): GameUpsert[] {
+interface XboxGame extends GameUpsert {
+  catalogId?: string;
+}
+
+const COVER_PRIORITY = ['boxart', 'poster', 'logo', 'brandedkeyart', 'titledheroart', 'superheroart', 'featurepromotionalsquareart', 'tile'];
+
+function httpsUrl(raw: string | undefined | null): string | null {
+  if (!raw) return null;
+  const value = raw.trim();
+  if (!value) return null;
+  if (value.startsWith('//')) return `https:${value}`;
+  if (value.startsWith('http://')) return `https://${value.slice(7)}`;
+  return value;
+}
+
+function pickCover(title: XboxTitle): string | null {
+  const images = title.images || [];
+  for (const kind of COVER_PRIORITY) {
+    const found = images.find((image) => (image.type || '').toLowerCase() === kind && image.url);
+    if (found) return httpsUrl(found.url);
+  }
+  // Certains titres n'ont que `displayImage` (souvent la jaquette ou le logo).
+  const displayed = httpsUrl(title.displayImage);
+  if (displayed) return displayed;
+  const other = images.find((image) => image.url && !/screenshot/i.test(image.type || ''));
+  return other ? httpsUrl(other.url) : null;
+}
+
+/** Analyse la réponse TitleHub : uniquement les jeux, avec une vraie jaquette quand elle existe. */
+export function parseXboxTitles(payload: unknown): XboxGame[] {
   if (!payload || typeof payload !== 'object') return [];
   const titles = (payload as { titles?: unknown }).titles;
   if (!Array.isArray(titles)) return [];
-  const games: GameUpsert[] = [];
+  const games: XboxGame[] = [];
   for (const item of titles) {
     if (!item || typeof item !== 'object') continue;
     const title = item as XboxTitle;
-    if (!title.name || (title.type && title.type !== 'Game')) continue;
-    const id = title.pfn || title.titleId || title.serviceConfigId || title.name;
-    const image = (title.images || []).find((candidate) => {
-      const kind = (candidate.type || '').toLowerCase();
-      return kind === 'boxart' || kind === 'poster' || kind === 'tile';
-    });
-    const coverUrl = image?.url || title.images?.[0]?.url || null;
+    // On écarte explicitement les applications, DLC, bundles et titres masqués.
+    if (!title.name || String(title.type || '').toLowerCase() !== 'game') continue;
+    if (title.isBundle || title.titleHistory?.visible === false) continue;
+    const catalogId = title.windowsPhoneProductId || title.bingId || undefined;
+    const id = title.titleId || title.pfn || title.serviceConfigId || catalogId || title.name;
     games.push({
       externalId: `xbox-lib-${id}`,
       platform: 'xbox',
       name: title.name,
-      description: null,
-      coverUrl: coverUrl?.startsWith('//') ? `https:${coverUrl}` : coverUrl,
+      description: title.detail?.shortDescription || title.detail?.description || null,
+      coverUrl: pickCover(title),
       isInstalled: false,
+      catalogId,
     });
   }
   return games;
+}
+
+interface CatalogProduct {
+  ProductId?: string;
+  LocalizedProperties?: Array<{
+    ProductTitle?: string;
+    Images?: Array<{ ImagePurpose?: string; Uri?: string }>;
+  }>;
+}
+
+/** Jaquettes du catalogue Microsoft, utilisées quand TitleHub ne fournit rien. */
+export function parseDisplayCatalog(payload: unknown): Map<string, string> {
+  const result = new Map<string, string>();
+  if (!payload || typeof payload !== 'object') return result;
+  const products = (payload as { Products?: unknown }).Products;
+  if (!Array.isArray(products)) return result;
+  for (const item of products) {
+    if (!item || typeof item !== 'object') continue;
+    const product = item as CatalogProduct;
+    if (!product.ProductId) continue;
+    const localized = product.LocalizedProperties?.[0];
+    const images = localized?.Images || [];
+    const ordered = [...images].sort((left, right) => {
+      const rank = (purpose: string) => {
+        const value = purpose.toLowerCase();
+        return COVER_PRIORITY.indexOf(value) === -1 ? 99 : COVER_PRIORITY.indexOf(value);
+      };
+      return rank(left.ImagePurpose || '') - rank(right.ImagePurpose || '');
+    });
+    const cover = httpsUrl(ordered.find((image) => image.Uri)?.Uri);
+    if (cover) result.set(product.ProductId, cover);
+  }
+  return result;
+}
+
+async function enrichCovers(games: XboxGame[]): Promise<void> {
+  const missing = games.filter((game) => !game.coverUrl && game.catalogId);
+  for (let index = 0; index < missing.length; index += 20) {
+    const batch = missing.slice(index, index + 20);
+    const url = new URL('https://displaycatalog.mp.microsoft.com/v7.0/products');
+    url.searchParams.set('bigIds', batch.map((game) => game.catalogId!).join(','));
+    url.searchParams.set('market', 'US');
+    url.searchParams.set('languages', 'en-US');
+    try {
+      const response = await fetch(url.toString(), {
+        headers: { Accept: 'application/json', 'User-Agent': 'NEXUS/1.5 (Electron)' },
+        signal: AbortSignal.timeout(20000),
+      });
+      if (!response.ok) continue;
+      const covers = parseDisplayCatalog(await response.json());
+      for (const game of batch) {
+        const cover = covers.get(game.catalogId!);
+        if (cover) game.coverUrl = cover;
+      }
+    } catch {
+      // Catalogue indisponible : on garde la jaquette TitleHub si elle existe.
+    }
+  }
 }
 
 function authorizationHeader(chain: XboxTokenChain): string {
@@ -153,11 +244,16 @@ export async function fetchXboxLibrary(chain: XboxTokenChain): Promise<GameUpser
       Authorization: authorizationHeader(chain),
       Accept: 'application/json',
       'x-xbl-contract-version': '2',
+      'x-xbl-client-name': 'XboxApp',
+      'x-xbl-client-type': 'UWA',
+      'x-xbl-client-version': '39.39.22001.0',
       'User-Agent': 'NEXUS/1.5 (Electron)',
     },
     signal: AbortSignal.timeout(30000),
   });
   if (response.status === 401) throw new Error('Xbox Live : jeton expiré ou compte non autorisé (reconnecte-toi).');
   if (!response.ok) throw new Error(`Xbox Live : TitleHub HTTP ${response.status}.`);
-  return parseXboxTitles(await response.json());
+  const games = parseXboxTitles(await response.json());
+  await enrichCovers(games);
+  return games;
 }

@@ -14,6 +14,12 @@ interface GameDetailsProps {
 
 export function GameDetails({ game, cover, onClose, onToggleFavorite, onLaunch, onReveal }: GameDetailsProps) {
   const [running, setRunning] = useState(false);
+  const initials = game.name
+    .split(/\s+/)
+    .slice(0, 2)
+    .map((word) => word[0])
+    .join('')
+    .toUpperCase();
 
   useEffect(() => {
     let active = true;
@@ -42,7 +48,7 @@ export function GameDetails({ game, cover, onClose, onToggleFavorite, onLaunch, 
           ) : null}
           <div className="details-hero-content">
             <div className="details-cover">
-              {cover ? <img src={cover} alt="" /> : <Icon name="gamepad" size={40} />}
+              {cover ? <img src={cover} alt="" /> : <span className="details-cover-initials">{initials}</span>}
             </div>
             <div className="details-heading">
               <div className="badges">

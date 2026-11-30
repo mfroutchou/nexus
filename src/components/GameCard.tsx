@@ -24,10 +24,7 @@ export function GameCard({ game, cover, running, onSelect, onToggleFavorite }: G
     }}>
       <div className={`game-cover ${cover ? 'has-cover' : ''}`}>
         {cover ? <img src={cover} alt={`Jaquette de ${game.name}`} loading="lazy" /> : (
-          <div className="cover-placeholder">
-            <Icon name="gamepad" size={30} />
-            <span>{initials}</span>
-          </div>
+          <div className="cover-placeholder"><span>{initials}</span></div>
         )}
         <div className="cover-overlay">
           <span className="platform-tag">{platformLabel(game.platform)}</span>

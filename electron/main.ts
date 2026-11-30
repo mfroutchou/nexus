@@ -159,6 +159,7 @@ async function performSync(): Promise<SyncResult> {
     const settings = currentSettings();
     registerDefaultAdapters(settings.steamPath, settings.epicConnected, settings.gogConnected, settings.xboxConnected);
     const snapshots: GameUpsert[] = [];
+    let xboxOnlineIds: string[] | null = null;
 
     for (const adapter of getAdapters()) {
       if (!adapter.scan) continue;
@@ -214,7 +215,9 @@ async function performSync(): Promise<SyncResult> {
     }
     if (settings.xboxConnected) {
       try {
-        snapshots.push(...(await syncXboxOnline(settings)));
+        const online = await syncXboxOnline(settings);
+        xboxOnlineIds = online.map((game) => game.externalId);
+        snapshots.push(...online);
       } catch (error) {
         result.errors.push(`Xbox en ligne : ${error instanceof Error ? error.message : String(error)}`);
       }
@@ -225,6 +228,7 @@ async function performSync(): Promise<SyncResult> {
       result.message = 'Aucun jeu détecté. Vérifiez les chemins et les connexions dans les paramètres.';
     } else {
       const counts = db.upsertGames(uniqueSnapshots);
+      if (xboxOnlineIds !== null) db.deleteStaleOnlineGames('xbox', 'xbox-lib-', xboxOnlineIds);
       result.added = counts.added;
       result.updated = counts.updated;
       result.message = `${counts.added} nouveau(x) jeu(x), ${counts.updated} mis à jour.`;

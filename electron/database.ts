@@ -170,6 +170,7 @@ export class NexusDatabase {
         name = excluded.name,
         description = COALESCE(excluded.description, games.description),
         cover_url = COALESCE(excluded.cover_url, games.cover_url),
+        cover_path = CASE WHEN excluded.cover_url IS NOT NULL AND excluded.cover_url <> games.cover_url THEN NULL ELSE games.cover_path END,
         install_path = COALESCE(excluded.install_path, games.install_path),
         size_bytes = CASE WHEN excluded.size_bytes > 0 THEN excluded.size_bytes ELSE games.size_bytes END,
         is_installed = MAX(games.is_installed, excluded.is_installed),
@@ -217,6 +218,22 @@ export class NexusDatabase {
 
   setCoverPath(gameId: number, coverPath: string): void {
     this.db.prepare('UPDATE games SET cover_path = ?, updated_at = ? WHERE id = ?').run(coverPath, Date.now(), gameId);
+  }
+
+  /** Supprime les entrées en ligne qui ne sont plus dans la bibliothèque (applications, anciens titres…). */
+  deleteStaleOnlineGames(platform: PlatformId, prefix: string, keepExternalIds: string[]): number {
+    const keep = [...new Set(keepExternalIds.filter(Boolean))];
+    if (keep.length === 0) {
+      return this.db
+        .prepare('DELETE FROM games WHERE platform = ? AND is_installed = 0 AND external_id LIKE ?')
+        .run(platform, `${prefix}%`).changes;
+    }
+    const placeholders = keep.map(() => '?').join(', ');
+    return this.db
+      .prepare(
+        `DELETE FROM games WHERE platform = ? AND is_installed = 0 AND external_id LIKE ? AND external_id NOT IN (${placeholders})`,
+      )
+      .run(platform, `${prefix}%`, ...keep).changes;
   }
 
   toggleFavorite(gameId: number): void {

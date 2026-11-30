@@ -57,10 +57,13 @@ export async function downloadCovers(
 
 export function readCoverDataUrl(filePath: string | null): string | null {
   if (!filePath || !fs.existsSync(filePath)) return null;
-  const extension = path.extname(filePath).toLowerCase();
-  const mime = extension === '.png' ? 'image/png' : extension === '.webp' ? 'image/webp' : 'image/jpeg';
   try {
-    return `data:${mime};base64,${fs.readFileSync(filePath).toString('base64')}`;
+    const buffer = fs.readFileSync(filePath);
+    // On détecte le vrai format : les CDN renvoient souvent du PNG dans un fichier .jpg.
+    const isPng = buffer.length > 8 && buffer[0] === 0x89 && buffer.toString('ascii', 1, 4) === 'PNG';
+    const isWebp = buffer.length > 12 && buffer.toString('ascii', 0, 4) === 'RIFF' && buffer.toString('ascii', 8, 12) === 'WEBP';
+    const mime = isPng ? 'image/png' : isWebp ? 'image/webp' : 'image/jpeg';
+    return `data:${mime};base64,${buffer.toString('base64')}`;
   } catch {
     return null;
   }
