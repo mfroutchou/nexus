@@ -111,6 +111,24 @@ export interface XboxConnectInput {
   clientId: string;
 }
 
+export interface UpdateInfo {
+  currentVersion: string;
+  latestVersion: string;
+  tagName: string;
+  publishedAt: string | null;
+  notes: string;
+  releaseUrl: string;
+  assetName: string | null;
+  assetUrl: string | null;
+  canAutoInstall: boolean;
+  updateAvailable: boolean;
+}
+
+export interface UpdateInstallResult {
+  started: boolean;
+  message: string;
+}
+
 export type SettingsPatch = Partial<AppSettings>;
 
 export interface BootstrapData {
@@ -144,6 +162,8 @@ export interface NexusAPI {
   gogDisconnect(): Promise<BootstrapData>;
   xboxConnect(input: XboxConnectInput): Promise<AccountConnectResult>;
   xboxDisconnect(): Promise<BootstrapData>;
+  checkUpdate(): Promise<UpdateInfo>;
+  installUpdate(info: UpdateInfo): Promise<UpdateInstallResult>;
   toggleFavorite(gameId: number): Promise<void>;
   getCover(gameId: number): Promise<string | null>;
   launchGame(gameId: number): Promise<LaunchResult>;

@@ -13,6 +13,7 @@ import { buildXboxTokenChain, fetchXboxLibrary } from './xboxApi';
 import { authorizeXboxWithBrowser, refreshXboxAccessToken } from './xboxOAuth';
 import { scanLocalPlatforms } from './localPlatforms';
 import { decryptSecret, encryptSecret } from './secureStore';
+import { checkForUpdate, installUpdate } from './updater';
 import { findSteamPath } from './steam';
 import { fetchOwnedGames } from './steamApi';
 import type {
@@ -26,6 +27,7 @@ import type {
   SettingsPatch,
   SyncEvent,
   SyncResult,
+  UpdateInfo,
   XboxConnectInput,
 } from '../shared/types';
 
@@ -465,6 +467,9 @@ function registerIpc(): void {
     registerDefaultAdapters(updated.steamPath, updated.epicConnected, updated.gogConnected, false);
     return bootstrap();
   });
+
+  ipcMain.handle('nexus:check-update', () => checkForUpdate());
+  ipcMain.handle('nexus:install-update', async (_event, info: UpdateInfo) => installUpdate(info));
 
   ipcMain.handle('nexus:toggle-favorite', (_event, gameId: number) => {
     db.toggleFavorite(Number(gameId));

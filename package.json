@@ -1,7 +1,7 @@
 {
   "name": "nexus-launcher",
   "productName": "NEXUS",
-  "version": "1.5.1",
+  "version": "1.6.0",
   "description": "NEXUS — Gestionnaire de bibliothèque de jeux vidéo et launcher universel",
   "main": "dist-electron/main.cjs",
   "author": {
@@ -67,9 +67,10 @@
       ]
     },
     "nsis": {
-      "oneClick": false,
+      "oneClick": true,
       "perMachine": false,
-      "allowToChangeInstallationDirectory": true,
+      "allowToChangeInstallationDirectory": false,
+      "deleteAppDataOnUninstall": false,
       "createDesktopShortcut": true,
       "createStartMenuShortcut": true,
       "shortcutName": "NEXUS"

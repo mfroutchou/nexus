@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import type { AccountConnectResult, AppSettings, EpicConnectInput, EpicConnectResult, SettingsPatch, XboxConnectInput } from '../../shared/types';
+import type { AccountConnectResult, AppSettings, EpicConnectInput, EpicConnectResult, SettingsPatch, UpdateInfo, UpdateInstallResult, XboxConnectInput } from '../../shared/types';
 import { Icon } from '../components/Icon';
 
 interface SettingsPageProps {
@@ -15,6 +15,8 @@ interface SettingsPageProps {
   onGogDisconnect: () => Promise<void>;
   onXboxConnect: (input: XboxConnectInput) => Promise<AccountConnectResult>;
   onXboxDisconnect: () => Promise<void>;
+  onCheckUpdate: () => Promise<UpdateInfo>;
+  onInstallUpdate: (info: UpdateInfo) => Promise<UpdateInstallResult>;
 }
 
 const PLATFORM_CHOICES = ['steam', 'epic', 'ubisoft', 'rockstar', 'ea', 'battlenet', 'gog', 'xbox'] as const;
@@ -32,6 +34,8 @@ export function SettingsPage({
   onGogDisconnect,
   onXboxConnect,
   onXboxDisconnect,
+  onCheckUpdate,
+  onInstallUpdate,
 }: SettingsPageProps) {
   const [form, setForm] = useState<AppSettings>(settings);
   const [saving, setSaving] = useState(false);
@@ -41,6 +45,10 @@ export function SettingsPage({
   const [gogMessage, setGogMessage] = useState<{ text: string; ok: boolean } | null>(null);
   const [xboxBusy, setXboxBusy] = useState(false);
   const [xboxMessage, setXboxMessage] = useState<{ text: string; ok: boolean } | null>(null);
+  const [updateInfo, setUpdateInfo] = useState<UpdateInfo | null>(null);
+  const [checkingUpdate, setCheckingUpdate] = useState(false);
+  const [installingUpdate, setInstallingUpdate] = useState(false);
+  const [updateMessage, setUpdateMessage] = useState<{ text: string; ok: boolean } | null>(null);
   const [newFolderPath, setNewFolderPath] = useState('');
   const [newFolderPlatform, setNewFolderPlatform] = useState<(typeof PLATFORM_CHOICES)[number]>('rockstar');
 
@@ -147,6 +155,39 @@ export function SettingsPage({
       setXboxBusy(false);
     }
   };
+
+  const checkUpdate = async () => {
+    setCheckingUpdate(true);
+    setUpdateMessage(null);
+    try {
+      const info = await onCheckUpdate();
+      setUpdateInfo(info);
+      if (!info.updateAvailable) setUpdateMessage({ text: `Vous avez la dernière version (${info.latestVersion}).`, ok: true });
+    } catch (error) {
+      setUpdateMessage({ text: error instanceof Error ? error.message : 'Vérification impossible.', ok: false });
+    } finally {
+      setCheckingUpdate(false);
+    }
+  };
+
+  const installUpdate = async () => {
+    if (!updateInfo) return;
+    setInstallingUpdate(true);
+    setUpdateMessage(null);
+    try {
+      const result = await onInstallUpdate(updateInfo);
+      setUpdateMessage({ text: result.message, ok: true });
+    } catch (error) {
+      setUpdateMessage({ text: error instanceof Error ? error.message : 'Mise à jour impossible.', ok: false });
+    } finally {
+      setInstallingUpdate(false);
+    }
+  };
+
+  useEffect(() => {
+    void checkUpdate();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   return (
     <div className="page settings-page">
@@ -436,6 +477,38 @@ export function SettingsPage({
               {form.accent === accent ? <Icon name="check" size={15} /> : null}
             </button>
           ))}
+        </div>
+      </section>
+
+      <section className="settings-section panel">
+        <div className="settings-section-head">
+          <span className="settings-icon tone-green"><Icon name="sync" size={20} /></span>
+          <div>
+            <h3>Mise à jour <small className={`connection-badge ${updateInfo?.updateAvailable ? 'online' : ''}`}>{updateInfo?.updateAvailable ? `v${updateInfo.latestVersion} disponible` : 'À jour'}</small></h3>
+            <p>Installer automatiquement la dernière version publiée sur GitHub.</p>
+          </div>
+        </div>
+        <div className="settings-fields">
+          <div className="field-hint">
+            Version installée : <code>{appVersion}</code>
+            {updateInfo ? <> · Dernière version : <code>{updateInfo.latestVersion}</code></> : null}
+            <br />Sur Windows, le bouton télécharge l'installateur et remplace l'ancienne version après fermeture de NEXUS.
+            {updateInfo?.notes ? <><br />Notes de la release : {updateInfo.notes.split('\n').slice(0, 3).join(' · ')}</> : null}
+          </div>
+          {updateMessage ? <p className={`settings-notice ${updateMessage.ok ? 'success' : 'error'}`}>{updateMessage.text}</p> : null}
+          <div className="field-inline">
+            <button type="button" className="btn btn-ghost" disabled={checkingUpdate} onClick={() => void checkUpdate()}>
+              <Icon name="sync" size={16} /> {checkingUpdate ? 'Vérification…' : 'Vérifier les mises à jour'}
+            </button>
+            {updateInfo?.updateAvailable ? (
+              <button type="button" className="btn btn-primary" disabled={installingUpdate} onClick={() => void installUpdate()}>
+                <Icon name="download" size={16} /> {installingUpdate ? 'Mise à jour…' : 'Mettre à jour'}
+              </button>
+            ) : null}
+            <button type="button" className="link-button" onClick={() => onOpenExternal('https://github.com/mfroutchou/nexus/releases/latest')}>
+              Voir la release
+            </button>
+          </div>
         </div>
       </section>
 

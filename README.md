@@ -16,6 +16,7 @@ NEXUS est une application de bureau (Electron + React + TypeScript) qui centrali
 - **Bibliothèques en ligne (optionnelles)** : SteamID64 + clé API Web → `GetOwnedGames` officiel ; connexion **Epic OAuth** (identifiants développeur), **GOG Galaxy** et **Xbox** (client Azure public + jetons Xbox Live) → bibliothèques complètes, installées ou non. Aucun mot de passe n'est demandé ; jetons et clés sont chiffrés via `safeStorage`.
 - **Launcher** : ouverture de `steam://rungameid/<appid>` ou lancement de l'exécutable local, indication des jeux en cours.
 - **Synchronisation** : au démarrage, manuelle et automatique (intervalle configurable), journal des synchronisations, gestion des erreurs.
+- **Mise à jour intégrée** : bouton dans les paramètres qui télécharge la dernière release GitHub et remplace l'ancienne installation Windows sans perdre vos données.
 - **Tableau de bord** : jeux possédés / installés / non installés, plateformes actives, espace disque et temps de jeu.
 - **Interface premium** : thème sombre graphite, accents violet / bleu / cyan, navigation complète (Accueil, Bibliothèque, Installés, Non installés, Plateformes, Favoris, Paramètres).
 - **Stockage local** : SQLite (`better-sqlite3`) dans le dossier de données de l'application, jaquettes mises en cache.
@@ -26,11 +27,20 @@ La dernière version est disponible sur la [page des releases](https://github.co
 
 | Système | Fichier |
 | --- | --- |
-| Windows (installateur) | [NEXUS-1.5.1-win32-x64.exe](https://github.com/mfroutchou/nexus/releases/download/v1.5.1/NEXUS-1.5.1-win32-x64.exe) |
-| Windows (portable) | [NEXUS-Portable-1.5.1-x64.exe](https://github.com/mfroutchou/nexus/releases/download/v1.5.1/NEXUS-Portable-1.5.1-x64.exe) |
-| Linux (AppImage) | [NEXUS-1.5.1-linux-x86_64.AppImage](https://github.com/mfroutchou/nexus/releases/download/v1.5.1/NEXUS-1.5.1-linux-x86_64.AppImage) |
-| Linux (.deb) | [NEXUS-1.5.1-linux-amd64.deb](https://github.com/mfroutchou/nexus/releases/download/v1.5.1/NEXUS-1.5.1-linux-amd64.deb) |
-| macOS (.dmg) | [NEXUS-1.5.1-darwin-arm64.dmg](https://github.com/mfroutchou/nexus/releases/download/v1.5.1/NEXUS-1.5.1-darwin-arm64.dmg) |
+| Windows (installateur) | [NEXUS-1.6.0-win32-x64.exe](https://github.com/mfroutchou/nexus/releases/download/v1.6.0/NEXUS-1.6.0-win32-x64.exe) |
+| Windows (portable) | [NEXUS-Portable-1.6.0-x64.exe](https://github.com/mfroutchou/nexus/releases/download/v1.6.0/NEXUS-Portable-1.6.0-x64.exe) |
+| Linux (AppImage) | [NEXUS-1.6.0-linux-x86_64.AppImage](https://github.com/mfroutchou/nexus/releases/download/v1.6.0/NEXUS-1.6.0-linux-x86_64.AppImage) |
+| Linux (.deb) | [NEXUS-1.6.0-linux-amd64.deb](https://github.com/mfroutchou/nexus/releases/download/v1.6.0/NEXUS-1.6.0-linux-amd64.deb) |
+| macOS (.dmg) | [NEXUS-1.6.0-darwin-arm64.dmg](https://github.com/mfroutchou/nexus/releases/download/v1.6.0/NEXUS-1.6.0-darwin-arm64.dmg) |
+
+## Mises à jour
+
+Dans **Paramètres → Mise à jour**, NEXUS vérifie automatiquement la dernière release. Si une version plus récente existe, cliquez sur **Mettre à jour** :
+
+- **Windows** : l'installateur est téléchargé puis lancé en silencieux après la fermeture de NEXUS. L'installation se fait toujours dans le même dossier, donc l'ancienne version est remplacée (les jeux, favoris et paramètres restent dans le dossier de données de l'application).
+- **Linux / macOS** : le téléchargement de l'AppImage / du `.dmg` s'ouvre dans le navigateur.
+
+Vous pouvez aussi relancer l'installateur téléchargé manuellement : il remplacera l'ancienne version.
 
 ## Démarrage
 

@@ -262,6 +262,8 @@ export default function App() {
               onXboxDisconnect={async () => {
                 setData(await window.nexus.xboxDisconnect());
               }}
+              onCheckUpdate={async () => window.nexus.checkUpdate()}
+              onInstallUpdate={async (info) => window.nexus.installUpdate(info)}
             />
           ) : null}
         </div>
