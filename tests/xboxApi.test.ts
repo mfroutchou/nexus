@@ -23,6 +23,7 @@ describe('bibliothèque Xbox', () => {
           images: [{ type: 'BoxArt', url: '//store-images.s-microsoft.com/forza.jpg' }],
         },
         { name: 'Une application', type: 'App' },
+        { name: 'Xbox', type: 'Game' },
         { name: 'Un bundle', type: 'Game', isBundle: true },
         { name: 'Titre masqué', type: 'Game', titleHistory: { visible: false } },
         {

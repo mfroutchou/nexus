@@ -89,10 +89,15 @@ describe('Xbox / Microsoft Store', () => {
   it('garde les jeux Appx et ignore les paquets système', () => {
     const games = parseAppxPackages(JSON.stringify([
       { Name: 'BethesdaSoftworks.RedDeadRedemption2-PC', InstallLocation: 'C:\\XboxGames\\RDR2' },
+      { Name: 'Microsoft.MinecraftUWPConsole', InstallLocation: 'C:\\XboxGames\\Minecraft' },
       { Name: 'Microsoft.WindowsCalculator', InstallLocation: 'C:\\WindowsApps\\Calculator' },
       { Name: 'Microsoft.XboxGamingOverlay', InstallLocation: 'C:\\WindowsApps\\Overlay' },
+      { Name: 'Microsoft.UI.Xaml', InstallLocation: 'C:\\WindowsApps\\Xaml', IsFramework: true },
+      { Name: 'SomePublisher.GameResources', InstallLocation: 'C:\\WindowsApps\\Resources', IsResourcePackage: true },
+      { Name: 'SpotifyAB.SpotifyMusic', InstallLocation: 'C:\\WindowsApps\\Spotify' },
     ]), false);
-    expect(games).toHaveLength(1);
+    expect(games).toHaveLength(2);
+    expect(games.map((game) => game.name)).toEqual(['Red Dead Redemption2 PC', 'Minecraft UWPConsole']);
     expect(games[0]).toMatchObject({ platform: 'xbox', name: 'Red Dead Redemption2 PC' });
   });
 });

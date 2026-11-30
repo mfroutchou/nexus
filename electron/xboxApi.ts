@@ -106,6 +106,7 @@ interface XboxGame extends GameUpsert {
 }
 
 const COVER_PRIORITY = ['boxart', 'poster', 'logo', 'brandedkeyart', 'titledheroart', 'superheroart', 'featurepromotionalsquareart', 'tile'];
+const SYSTEM_TITLE = /^(xbox|microsoft store|game pass|gaming services|game bar|xbox app|system app)/i;
 
 function httpsUrl(raw: string | undefined | null): string | null {
   if (!raw) return null;
@@ -140,6 +141,7 @@ export function parseXboxTitles(payload: unknown): XboxGame[] {
     const title = item as XboxTitle;
     // On écarte explicitement les applications, DLC, bundles et titres masqués.
     if (!title.name || String(title.type || '').toLowerCase() !== 'game') continue;
+    if (SYSTEM_TITLE.test(title.name.trim())) continue;
     if (title.isBundle || title.titleHistory?.visible === false) continue;
     const catalogId = title.windowsPhoneProductId || title.bingId || undefined;
     const id = title.titleId || title.pfn || title.serviceConfigId || catalogId || title.name;

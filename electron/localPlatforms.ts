@@ -286,9 +286,16 @@ export function scanRockstarGames(): GameUpsert[] {
 interface AppxPackage {
   Name?: string;
   InstallLocation?: string;
+  IsFramework?: boolean;
+  IsResourcePackage?: boolean;
+  Publisher?: string;
 }
 
-const SYSTEM_PACKAGE = /^microsoft\.(windows|net|netcore|vclibs|ui|webview|edge|store|xbox|gaming|gamingservices|phone|aac|media|hevc|av1|paint|photos|solitaire|skype|office|onedrive|windowsapps|desktop|appinstaller|credentials|accounts|payments|identity|browser|search|shell|start|security|defender|certificates|devices|drivetest|maps|weather|news|finance|sports|sticky|cortana|language|experience)/i;
+/** Vrais jeux publiés par Microsoft : on ne les confond pas avec les composants système. */
+const MICROSOFT_GAME = /^microsoft\.(minecraft|forza|halo|gears|flightsimulator|zootycoon|ageofempires|solitairecollection|asphalt|lego|disney|warhammer)/i;
+const SYSTEM_PREFIX = /^(microsoft\.|microsoftwindows\.|windows\.)/i;
+const SYSTEM_HINT = /(xbox|gaming|gamebar|gameoverlay|store|appinstaller|edge|webview|vclibs|net\.native|ui\.xaml|shell|startmenu|search|cortana|phone|framework|runtime|engagement|identity|accounts|credentials|payments|broker|device|drivetest|maps|weather|news|finance|sports|skype|office|onedrive|calculator|paint|photos|media|hevc|av1|aac|defender|certificates)/i;
+const NON_GAME_APP = /(spotify|netflix|adobe|telegram|whatsapp|facebook|instagram|tiktok|youtube|amazon|ebay|paypal|twitch|discord|zoom|slack|dropbox)/i;
 
 /** Filtre les paquets Appx système pour ne garder que les jeux probables. */
 export function parseAppxPackages(raw: string, requirePathExists = true): GameUpsert[] {
@@ -303,7 +310,11 @@ export function parseAppxPackages(raw: string, requirePathExists = true): GameUp
   for (const item of list) {
     const name = item.Name;
     const installPath = item.InstallLocation;
-    if (!name || !installPath || SYSTEM_PACKAGE.test(name)) continue;
+    if (!name || !installPath) continue;
+    if (item.IsFramework || item.IsResourcePackage) continue;
+    const lowerName = name.toLowerCase();
+    if (NON_GAME_APP.test(lowerName)) continue;
+    if (!MICROSOFT_GAME.test(lowerName) && (SYSTEM_PREFIX.test(lowerName) || SYSTEM_HINT.test(lowerName))) continue;
     if (requirePathExists && !fs.existsSync(installPath)) continue;
     const shortName = name.split('.').pop() ?? name;
     games.push({
@@ -319,7 +330,7 @@ export function parseAppxPackages(raw: string, requirePathExists = true): GameUp
 
 /** Xbox / Microsoft Store : paquets Appx installés (best-effort, hors paquets système). */
 export function scanXboxGames(): GameUpsert[] {
-  const output = powerShell('Get-AppxPackage | Select-Object Name, InstallLocation | ConvertTo-Json -Compress -Depth 3');
+  const output = powerShell('Get-AppxPackage | Select-Object Name, InstallLocation, IsFramework, IsResourcePackage | ConvertTo-Json -Compress -Depth 3');
   if (!output) return [];
   return parseAppxPackages(output);
 }
