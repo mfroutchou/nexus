@@ -279,6 +279,14 @@ export default function App() {
               onRockstarDisconnect={async () => {
                 setData(await window.nexus.rockstarDisconnect());
               }}
+              onSessionConnect={async (platform) => {
+                const result = await window.nexus.sessionConnect(platform);
+                if (result.ok) await refresh();
+                return result;
+              }}
+              onSessionDisconnect={async (platform) => {
+                setData(await window.nexus.sessionDisconnect(platform));
+              }}
               onXboxConnect={async (input) => {
                 const result = await window.nexus.xboxConnect(input);
                 if (result.ok) await refresh();

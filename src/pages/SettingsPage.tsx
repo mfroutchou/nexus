@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import type { AccountConnectResult, AppSettings, EpicConnectInput, EpicConnectResult, Game, SettingsPatch, UpdateInfo, UpdateInstallResult, UpdateProgress, XboxConnectInput } from '../../shared/types';
+import type { AccountConnectResult, AppSettings, EpicConnectInput, EpicConnectResult, Game, PlatformId, SettingsPatch, UpdateInfo, UpdateInstallResult, UpdateProgress, XboxConnectInput } from '../../shared/types';
 import { Icon } from '../components/Icon';
 
 interface SettingsPageProps {
@@ -16,6 +16,8 @@ interface SettingsPageProps {
   onGogDisconnect: () => Promise<void>;
   onRockstarConnect: () => Promise<AccountConnectResult>;
   onRockstarDisconnect: () => Promise<void>;
+  onSessionConnect: (platform: PlatformId) => Promise<AccountConnectResult>;
+  onSessionDisconnect: (platform: PlatformId) => Promise<void>;
   onXboxConnect: (input: XboxConnectInput) => Promise<AccountConnectResult>;
   onXboxDisconnect: () => Promise<void>;
   onCheckUpdate: () => Promise<UpdateInfo>;
@@ -25,6 +27,13 @@ interface SettingsPageProps {
 }
 
 const PLATFORM_CHOICES = ['steam', 'epic', 'ubisoft', 'rockstar', 'ea', 'battlenet', 'gog', 'xbox'] as const;
+
+const SESSION_ROWS: Array<{ id: PlatformId; name: string; detail: string }> = [
+  { id: 'steam', name: 'Steam', detail: 'Session Steam locale (la bibliothèque en ligne utilise aussi la clé API).' },
+  { id: 'ubisoft', name: 'Ubisoft Connect', detail: 'Connexion sur le site Ubisoft, détection locale des jeux installés.' },
+  { id: 'ea', name: 'EA App', detail: 'Connexion sur le site EA, détection locale des jeux installés.' },
+  { id: 'battlenet', name: 'Battle.net', detail: 'Connexion sur le site Battle.net, détection locale des jeux installés.' },
+];
 
 export function SettingsPage({
   settings,
@@ -40,6 +49,8 @@ export function SettingsPage({
   onGogDisconnect,
   onRockstarConnect,
   onRockstarDisconnect,
+  onSessionConnect,
+  onSessionDisconnect,
   onXboxConnect,
   onXboxDisconnect,
   onCheckUpdate,
@@ -55,6 +66,8 @@ export function SettingsPage({
   const [gogMessage, setGogMessage] = useState<{ text: string; ok: boolean } | null>(null);
   const [rockstarBusy, setRockstarBusy] = useState(false);
   const [rockstarMessage, setRockstarMessage] = useState<{ text: string; ok: boolean } | null>(null);
+  const [sessionBusy, setSessionBusy] = useState<PlatformId | null>(null);
+  const [sessionMessage, setSessionMessage] = useState<{ platform: PlatformId; text: string; ok: boolean } | null>(null);
   const [xboxBusy, setXboxBusy] = useState(false);
   const [xboxMessage, setXboxMessage] = useState<{ text: string; ok: boolean } | null>(null);
   const [updateInfo, setUpdateInfo] = useState<UpdateInfo | null>(null);
@@ -163,6 +176,41 @@ export function SettingsPage({
     } finally {
       setRockstarBusy(false);
     }
+  };
+
+  const connectSession = async (platform: PlatformId) => {
+    setSessionBusy(platform);
+    setSessionMessage(null);
+    try {
+      const result = await onSessionConnect(platform);
+      setSessionMessage({ platform, text: result.message, ok: result.ok });
+    } catch (error) {
+      setSessionMessage({
+        platform,
+        text: error instanceof Error ? error.message : 'Connexion impossible.',
+        ok: false,
+      });
+    } finally {
+      setSessionBusy(null);
+    }
+  };
+
+  const disconnectSession = async (platform: PlatformId) => {
+    setSessionBusy(platform);
+    try {
+      await onSessionDisconnect(platform);
+      setSessionMessage({ platform, text: 'Session supprimée.', ok: true });
+    } finally {
+      setSessionBusy(null);
+    }
+  };
+
+  const isSessionConnected = (platform: PlatformId) => {
+    if (platform === 'steam') return settings.steamConnected;
+    if (platform === 'ubisoft') return settings.ubisoftConnected;
+    if (platform === 'ea') return settings.eaConnected;
+    if (platform === 'battlenet') return settings.battlenetConnected;
+    return false;
   };
 
   const connectXbox = async () => {
@@ -431,6 +479,44 @@ export function SettingsPage({
             {settings.xboxConnected ? (
               <button type="button" className="btn btn-ghost" disabled={xboxBusy} onClick={() => void disconnectXbox()}>Déconnecter</button>
             ) : null}
+          </div>
+        </div>
+      </section>
+
+      <section className="settings-section panel">
+        <div className="settings-section-head">
+          <span className="settings-icon tone-blue"><Icon name="gamepad" size={20} /></span>
+          <div><h3>Connexions intégrées</h3><p>Comme GOG Galaxy : connexion sur le site officiel, sans navigateur externe.</p></div>
+        </div>
+        <div className="settings-fields">
+          <div className="field-hint">
+            La fenêtre de connexion s’ouvre dans NEXUS. Ton mot de passe reste sur le site officiel : NEXUS ne le lit pas et ne le stocke pas. Ces launchers n’exposent pas d’API publique de bibliothèque, donc seuls les jeux installés sont détectés.
+          </div>
+          <div className="custom-folder-list">
+            {SESSION_ROWS.map((row) => {
+              const connected = isSessionConnected(row.id);
+              const busy = sessionBusy === row.id;
+              const message = sessionMessage?.platform === row.id ? sessionMessage : null;
+              return (
+                <div className="custom-folder-row" key={row.id}>
+                  <Icon name="gamepad" size={16} />
+                  <span className="path">
+                    <strong>{row.name}</strong>
+                    <small className="field-hint">{row.detail}</small>
+                  </span>
+                  <span className={`connection-badge ${connected ? 'online' : ''}`}>{connected ? 'Connecté' : 'Non connecté'}</span>
+                  <button type="button" className="btn btn-ghost btn-sm" disabled={busy} onClick={() => void connectSession(row.id)}>
+                    {busy ? 'Connexion…' : connected ? 'Reconnecter' : 'Se connecter'}
+                  </button>
+                  {connected ? (
+                    <button type="button" className="btn btn-ghost btn-sm" disabled={busy} onClick={() => void disconnectSession(row.id)}>
+                      Déconnecter
+                    </button>
+                  ) : null}
+                  {message ? <p className={`settings-notice ${message.ok ? 'success' : 'error'}`}>{message.text}</p> : null}
+                </div>
+              );
+            })}
           </div>
         </div>
       </section>

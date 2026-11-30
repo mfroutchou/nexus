@@ -12,6 +12,7 @@ import { isGameRunning, launchGame, revealGame } from './launcher';
 import { buildXboxTokenChain, fetchXboxLibrary } from './xboxApi';
 import { authorizeXboxWithBrowser, refreshXboxAccessToken } from './xboxOAuth';
 import { authorizeRockstarWithBrowser, clearRockstarSession } from './rockstarOAuth';
+import { authorizeSessionPlatform, clearSessionPlatform, isSessionPlatformId } from './sessionPlatforms';
 import { scanLocalPlatforms } from './localPlatforms';
 import { decryptSecret, encryptSecret } from './secureStore';
 import { checkForUpdate, installUpdate } from './updater';
@@ -37,6 +38,19 @@ const dbPath = path.join(app.getPath('userData'), 'nexus.db');
 const coversDir = path.join(app.getPath('userData'), 'covers');
 const db = new NexusDatabase(dbPath);
 
+function connectionsFrom(settings: AppSettings): Partial<Record<PlatformId, boolean>> {
+  return {
+    steam: settings.steamConnected,
+    epic: settings.epicConnected,
+    gog: settings.gogConnected,
+    xbox: settings.xboxConnected,
+    rockstar: settings.rockstarConnected,
+    ubisoft: settings.ubisoftConnected,
+    ea: settings.eaConnected,
+    battlenet: settings.battlenetConnected,
+  };
+}
+
 let mainWindow: BrowserWindow | null = null;
 let syncTimer: NodeJS.Timeout | null = null;
 let syncing = false;
@@ -51,7 +65,7 @@ function emitUpdate(event: UpdateProgress): void {
 
 function currentSettings(): AppSettings {
   const settings = db.getSettings();
-  registerDefaultAdapters(settings.steamPath, settings.epicConnected, settings.gogConnected, settings.xboxConnected, settings.rockstarConnected);
+  registerDefaultAdapters(settings.steamPath, connectionsFrom(settings));
   return settings;
 }
 
@@ -166,7 +180,7 @@ async function performSync(): Promise<SyncResult> {
 
   try {
     const settings = currentSettings();
-    registerDefaultAdapters(settings.steamPath, settings.epicConnected, settings.gogConnected, settings.xboxConnected, settings.rockstarConnected);
+    registerDefaultAdapters(settings.steamPath, connectionsFrom(settings));
     const snapshots: GameUpsert[] = [];
     let xboxOnlineIds: string[] | null = null;
 
@@ -355,7 +369,7 @@ function registerIpc(): void {
 
     const settings = db.getSettings();
     scheduleSync(settings.syncIntervalMinutes);
-    registerDefaultAdapters(settings.steamPath, settings.epicConnected, settings.gogConnected, settings.xboxConnected, settings.rockstarConnected);
+    registerDefaultAdapters(settings.steamPath, connectionsFrom(settings));
     return bootstrap();
   });
 
@@ -384,7 +398,7 @@ function registerIpc(): void {
       db.setSetting('epicConnected', true);
       db.setSetting('epicAccountId', tokens.accountId);
       const updated = db.getSettings();
-      registerDefaultAdapters(updated.steamPath, true, updated.gogConnected, updated.xboxConnected, updated.rockstarConnected);
+      registerDefaultAdapters(updated.steamPath, connectionsFrom(updated));
       return {
         ok: true,
         message: 'Compte Epic connecté. Lancez une synchronisation pour charger vos jeux.',
@@ -400,7 +414,7 @@ function registerIpc(): void {
     db.setSetting('epicRefreshToken', '');
     db.setSetting('epicAccountId', '');
     const updated = db.getSettings();
-    registerDefaultAdapters(updated.steamPath, false, updated.gogConnected, updated.xboxConnected, updated.rockstarConnected);
+    registerDefaultAdapters(updated.steamPath, connectionsFrom(updated));
     return bootstrap();
   });
 
@@ -415,7 +429,7 @@ function registerIpc(): void {
       db.setSetting('gogConnected', true);
       db.setSetting('gogUserId', tokens.userId);
       const updated = db.getSettings();
-      registerDefaultAdapters(updated.steamPath, updated.epicConnected, true, updated.xboxConnected, updated.rockstarConnected);
+      registerDefaultAdapters(updated.steamPath, connectionsFrom(updated));
       return {
         ok: true,
         message: 'Compte GOG connecté. Lancez une synchronisation pour charger vos jeux.',
@@ -431,7 +445,7 @@ function registerIpc(): void {
     db.setSetting('gogRefreshToken', '');
     db.setSetting('gogUserId', '');
     const updated = db.getSettings();
-    registerDefaultAdapters(updated.steamPath, updated.epicConnected, false, updated.xboxConnected, updated.rockstarConnected);
+    registerDefaultAdapters(updated.steamPath, connectionsFrom(updated));
     return bootstrap();
   });
 
@@ -441,7 +455,7 @@ function registerIpc(): void {
       db.setSetting('rockstarConnected', true);
       db.setSetting('rockstarAccountId', session.accountId);
       const updated = db.getSettings();
-      registerDefaultAdapters(updated.steamPath, updated.epicConnected, updated.gogConnected, updated.xboxConnected, true);
+      registerDefaultAdapters(updated.steamPath, connectionsFrom(updated));
       return { ok: true, message: session.detail, accountId: session.accountId || null };
     } catch (error) {
       return { ok: false, message: error instanceof Error ? error.message : String(error), accountId: null };
@@ -453,7 +467,32 @@ function registerIpc(): void {
     db.setSetting('rockstarConnected', false);
     db.setSetting('rockstarAccountId', '');
     const updated = db.getSettings();
-    registerDefaultAdapters(updated.steamPath, updated.epicConnected, updated.gogConnected, updated.xboxConnected, false);
+    registerDefaultAdapters(updated.steamPath, connectionsFrom(updated));
+    return bootstrap();
+  });
+
+  ipcMain.handle('nexus:session-connect', async (_event, platform: unknown): Promise<AccountConnectResult> => {
+    if (!isSessionPlatformId(platform)) {
+      return { ok: false, message: 'Plateforme de connexion non prise en charge.', accountId: null };
+    }
+    try {
+      const result = await authorizeSessionPlatform(platform);
+      db.setSetting(`${platform}Connected`, true);
+      const updated = db.getSettings();
+      registerDefaultAdapters(updated.steamPath, connectionsFrom(updated));
+      return { ok: true, message: result.detail, accountId: result.accountId };
+    } catch (error) {
+      return { ok: false, message: error instanceof Error ? error.message : String(error), accountId: null };
+    }
+  });
+
+  ipcMain.handle('nexus:session-disconnect', async (_event, platform: unknown) => {
+    if (isSessionPlatformId(platform)) {
+      await clearSessionPlatform(platform);
+      db.setSetting(`${platform}Connected`, false);
+      const updated = db.getSettings();
+      registerDefaultAdapters(updated.steamPath, connectionsFrom(updated));
+    }
     return bootstrap();
   });
 
@@ -477,7 +516,7 @@ function registerIpc(): void {
       db.setSetting('xboxConnected', true);
       db.setSetting('xboxXuid', chain.xuid);
       const updated = db.getSettings();
-      registerDefaultAdapters(updated.steamPath, updated.epicConnected, updated.gogConnected, true, updated.rockstarConnected);
+      registerDefaultAdapters(updated.steamPath, connectionsFrom(updated));
       return {
         ok: true,
         message: 'Compte Xbox connecté. Lancez une synchronisation pour charger vos jeux.',
@@ -493,7 +532,7 @@ function registerIpc(): void {
     db.setSetting('xboxRefreshToken', '');
     db.setSetting('xboxXuid', '');
     const updated = db.getSettings();
-    registerDefaultAdapters(updated.steamPath, updated.epicConnected, updated.gogConnected, false, updated.rockstarConnected);
+    registerDefaultAdapters(updated.steamPath, connectionsFrom(updated));
     return bootstrap();
   });
 

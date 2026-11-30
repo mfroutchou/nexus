@@ -27,11 +27,11 @@ La dernière version est disponible sur la [page des releases](https://github.co
 
 | Système | Fichier |
 | --- | --- |
-| Windows (installateur) | [NEXUS-1.7.1-win32-x64.exe](https://github.com/mfroutchou/nexus/releases/download/v1.7.1/NEXUS-1.7.1-win32-x64.exe) |
-| Windows (portable) | [NEXUS-Portable-1.7.1-x64.exe](https://github.com/mfroutchou/nexus/releases/download/v1.7.1/NEXUS-Portable-1.7.1-x64.exe) |
-| Linux (AppImage) | [NEXUS-1.7.1-linux-x86_64.AppImage](https://github.com/mfroutchou/nexus/releases/download/v1.7.1/NEXUS-1.7.1-linux-x86_64.AppImage) |
-| Linux (.deb) | [NEXUS-1.7.1-linux-amd64.deb](https://github.com/mfroutchou/nexus/releases/download/v1.7.1/NEXUS-1.7.1-linux-amd64.deb) |
-| macOS (.dmg) | [NEXUS-1.7.1-darwin-arm64.dmg](https://github.com/mfroutchou/nexus/releases/download/v1.7.1/NEXUS-1.7.1-darwin-arm64.dmg) |
+| Windows (installateur) | [NEXUS-1.7.2-win32-x64.exe](https://github.com/mfroutchou/nexus/releases/download/v1.7.2/NEXUS-1.7.2-win32-x64.exe) |
+| Windows (portable) | [NEXUS-Portable-1.7.2-x64.exe](https://github.com/mfroutchou/nexus/releases/download/v1.7.2/NEXUS-Portable-1.7.2-x64.exe) |
+| Linux (AppImage) | [NEXUS-1.7.2-linux-x86_64.AppImage](https://github.com/mfroutchou/nexus/releases/download/v1.7.2/NEXUS-1.7.2-linux-x86_64.AppImage) |
+| Linux (.deb) | [NEXUS-1.7.2-linux-amd64.deb](https://github.com/mfroutchou/nexus/releases/download/v1.7.2/NEXUS-1.7.2-linux-amd64.deb) |
+| macOS (.dmg) | [NEXUS-1.7.2-darwin-arm64.dmg](https://github.com/mfroutchou/nexus/releases/download/v1.7.2/NEXUS-1.7.2-darwin-arm64.dmg) |
 
 ## Mises à jour
 
@@ -140,6 +140,8 @@ Aucun mot de passe de compte gaming n'est demandé. Les jetons sont stockés loc
 MIT © mfroutchou
 
 
-## Connexions intégrées (v1.7.0)
+## Connexions intégrées (v1.7.2)
 
-Epic Games et Xbox s'ouvrent maintenant dans une **fenêtre intégrée à NEXUS**, comme GOG Galaxy : plus besoin de basculer vers le navigateur ni de copier un code. Rockstar propose aussi une connexion intégrée sur le site officiel ; le mot de passe reste sur le site et n'est jamais lu ni stocké par NEXUS. Rockstar n'ayant pas d'API publique de bibliothèque, seuls les jeux installés localement sont détectés après connexion.
+Toutes les connexions utilisent désormais une **fenêtre intégrée à NEXUS**, comme GOG Galaxy : Epic, Xbox, Rockstar, Steam, Ubisoft, EA et Battle.net. Plus besoin de basculer vers le navigateur ni de copier un code. Le mot de passe est saisi sur le site officiel et n'est jamais lu ni stocké par NEXUS ; seule la session locale est conservée, et elle peut être supprimée avec « Déconnecter ».
+
+Epic, GOG et Xbox permettent aussi de récupérer les jeux possédés non installés via leurs API. Steam utilise la clé API Web pour la bibliothèque en ligne. Ubisoft, EA, Battle.net et Rockstar n'exposent pas d'API publique de bibliothèque : après connexion, NEXUS détecte uniquement les jeux installés localement.

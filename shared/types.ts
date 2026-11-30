@@ -70,6 +70,10 @@ export interface AppSettings {
   steamPath: string;
   steamApiKey: string;
   steamId: string;
+  steamConnected: boolean;
+  ubisoftConnected: boolean;
+  eaConnected: boolean;
+  battlenetConnected: boolean;
   epicClientId: string;
   epicClientSecret: string;
   epicDeploymentId: string;
@@ -172,6 +176,8 @@ export interface NexusAPI {
   gogDisconnect(): Promise<BootstrapData>;
   rockstarConnect(): Promise<AccountConnectResult>;
   rockstarDisconnect(): Promise<BootstrapData>;
+  sessionConnect(platform: PlatformId): Promise<AccountConnectResult>;
+  sessionDisconnect(platform: PlatformId): Promise<BootstrapData>;
   xboxConnect(input: XboxConnectInput): Promise<AccountConnectResult>;
   xboxDisconnect(): Promise<BootstrapData>;
   checkUpdate(): Promise<UpdateInfo>;

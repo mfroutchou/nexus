@@ -28,12 +28,14 @@ export function getAdapters(): PlatformAdapter[] {
   return [...adapters.values()];
 }
 
-export function createSteamAdapter(steamPathOverride: string): PlatformAdapter {
+export function createSteamAdapter(steamPathOverride: string, sessionConnected = false): PlatformAdapter {
   return {
     id: 'steam',
     name: 'Steam',
-    status: findSteamPath(steamPathOverride) ? 'active' : 'available',
-    detail: 'Détection locale des bibliothèques et manifests Steam',
+    status: findSteamPath(steamPathOverride) || sessionConnected ? 'active' : 'available',
+    detail: sessionConnected
+      ? 'Détection locale + session Steam intégrée'
+      : 'Détection locale des bibliothèques et manifests Steam',
     supportsLocalScan: true,
     supportsApi: true,
     scan: async () => {
@@ -53,52 +55,76 @@ export function createSteamAdapter(steamPathOverride: string): PlatformAdapter {
   };
 }
 
+export type PlatformConnections = Partial<Record<PlatformId, boolean>>;
+
 /** Déclaration des futures intégrations : il suffit d'implémenter `scan`. */
-export function registerDefaultAdapters(
-  steamPathOverride: string,
-  epicConnected = false,
-  gogConnected = false,
-  xboxConnected = false,
-  rockstarConnected = false,
-): void {
-  registerAdapter(createSteamAdapter(steamPathOverride));
+export function registerDefaultAdapters(steamPathOverride: string, connections: PlatformConnections = {}): void {
+  const connected = (id: PlatformId) => Boolean(connections[id]);
+  registerAdapter(createSteamAdapter(steamPathOverride, connected('steam')));
   const planned: Array<Omit<PlatformAdapter, 'scan'>> = [
     {
       id: 'epic',
       name: 'Epic Games Store',
-      detail: epicConnected
+      detail: connected('epic')
         ? 'Manifests locaux + bibliothèque Epic en ligne'
         : 'Manifests locaux (connexion Epic optionnelle)',
-      status: epicConnected ? 'active' : 'available',
+      status: connected('epic') ? 'active' : 'available',
       supportsLocalScan: true,
       supportsApi: true,
     },
-    { id: 'ubisoft', name: 'Ubisoft Connect', detail: 'Détection locale via le registre Windows', status: 'available', supportsLocalScan: true, supportsApi: false },
     {
-      id: 'rockstar',
-      name: 'Rockstar Games Launcher',
-      detail: rockstarConnected
-        ? 'Session Rockstar + détection locale (aucune API publique de bibliothèque)'
-        : 'Détection locale (registre et dossiers Windows)',
-      status: rockstarConnected ? 'active' : 'available',
+      id: 'ubisoft',
+      name: 'Ubisoft Connect',
+      detail: connected('ubisoft')
+        ? 'Session Ubisoft + détection locale (aucune API publique de bibliothèque)'
+        : 'Détection locale via le registre Windows',
+      status: connected('ubisoft') ? 'active' : 'available',
       supportsLocalScan: true,
       supportsApi: false,
     },
-    { id: 'ea', name: 'EA App', detail: 'Détection locale via le registre Windows', status: 'available', supportsLocalScan: true, supportsApi: false },
-    { id: 'battlenet', name: 'Battle.net', detail: 'Détection locale via le registre Windows', status: 'available', supportsLocalScan: true, supportsApi: false },
+    {
+      id: 'rockstar',
+      name: 'Rockstar Games Launcher',
+      detail: connected('rockstar')
+        ? 'Session Rockstar + détection locale (aucune API publique de bibliothèque)'
+        : 'Détection locale (registre et dossiers Windows)',
+      status: connected('rockstar') ? 'active' : 'available',
+      supportsLocalScan: true,
+      supportsApi: false,
+    },
+    {
+      id: 'ea',
+      name: 'EA App',
+      detail: connected('ea')
+        ? 'Session EA + détection locale (aucune API publique de bibliothèque)'
+        : 'Détection locale via le registre Windows',
+      status: connected('ea') ? 'active' : 'available',
+      supportsLocalScan: true,
+      supportsApi: false,
+    },
+    {
+      id: 'battlenet',
+      name: 'Battle.net',
+      detail: connected('battlenet')
+        ? 'Session Battle.net + détection locale (aucune API publique de bibliothèque)'
+        : 'Détection locale via le registre Windows',
+      status: connected('battlenet') ? 'active' : 'available',
+      supportsLocalScan: true,
+      supportsApi: false,
+    },
     {
       id: 'gog',
       name: 'GOG Galaxy',
-      detail: gogConnected ? 'Détection locale + bibliothèque GOG en ligne' : 'Détection locale (connexion GOG optionnelle)',
-      status: gogConnected ? 'active' : 'available',
+      detail: connected('gog') ? 'Détection locale + bibliothèque GOG en ligne' : 'Détection locale (connexion GOG optionnelle)',
+      status: connected('gog') ? 'active' : 'available',
       supportsLocalScan: true,
       supportsApi: true,
     },
     {
       id: 'xbox',
       name: 'Xbox / Microsoft Store',
-      detail: xboxConnected ? 'Paquets Appx + bibliothèque Xbox en ligne' : 'Paquets Appx (connexion Xbox optionnelle)',
-      status: xboxConnected ? 'active' : 'available',
+      detail: connected('xbox') ? 'Paquets Appx + bibliothèque Xbox en ligne' : 'Paquets Appx (connexion Xbox optionnelle)',
+      status: connected('xbox') ? 'active' : 'available',
       supportsLocalScan: true,
       supportsApi: true,
     },
