@@ -294,6 +294,7 @@ interface AppxPackage {
 /** Vrais jeux publiés par Microsoft : on ne les confond pas avec les composants système. */
 const MICROSOFT_GAME = /^microsoft\.(minecraft|forza|halo|gears|flightsimulator|zootycoon|ageofempires|solitairecollection|asphalt|lego|disney|warhammer)/i;
 const SYSTEM_PREFIX = /^(microsoft\.|microsoftwindows\.|windows\.)/i;
+const SYSTEM_APPS_PATH = /[\\/]Windows[\\/]SystemApps(?:[\\/]|$)/i;
 const SYSTEM_HINT = /(xbox|gaming|gamebar|gameoverlay|store|appinstaller|edge|webview|vclibs|net\.native|ui\.xaml|shell|startmenu|search|cortana|phone|framework|runtime|engagement|identity|accounts|credentials|payments|broker|device|drivetest|maps|weather|news|finance|sports|skype|office|onedrive|calculator|paint|photos|media|hevc|av1|aac|defender|certificates)/i;
 const NON_GAME_APP = /(spotify|netflix|adobe|telegram|whatsapp|facebook|instagram|tiktok|youtube|amazon|ebay|paypal|twitch|discord|zoom|slack|dropbox)/i;
 
@@ -311,6 +312,8 @@ export function parseAppxPackages(raw: string, requirePathExists = true): GameUp
     const name = item.Name;
     const installPath = item.InstallLocation;
     if (!name || !installPath) continue;
+    // Les applications intégrées à Windows vivent dans C:\Windows\SystemApps.
+    if (SYSTEM_APPS_PATH.test(installPath)) continue;
     if (item.IsFramework || item.IsResourcePackage) continue;
     const lowerName = name.toLowerCase();
     if (NON_GAME_APP.test(lowerName)) continue;
@@ -330,7 +333,9 @@ export function parseAppxPackages(raw: string, requirePathExists = true): GameUp
 
 /** Xbox / Microsoft Store : paquets Appx installés (best-effort, hors paquets système). */
 export function scanXboxGames(): GameUpsert[] {
-  const output = powerShell('Get-AppxPackage | Select-Object Name, InstallLocation, IsFramework, IsResourcePackage | ConvertTo-Json -Compress -Depth 3');
+  const output = powerShell(
+    'Get-AppxPackage | Where-Object { $_.InstallLocation -notlike "*\\Windows\\SystemApps\\*" } | Select-Object Name, InstallLocation, IsFramework, IsResourcePackage | ConvertTo-Json -Compress -Depth 3',
+  );
   if (!output) return [];
   return parseAppxPackages(output);
 }

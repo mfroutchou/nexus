@@ -129,6 +129,12 @@ export interface UpdateInstallResult {
   message: string;
 }
 
+export interface UpdateProgress {
+  phase: 'checking' | 'downloading' | 'installing' | 'done' | 'error';
+  message: string;
+  percent?: number;
+}
+
 export type SettingsPatch = Partial<AppSettings>;
 
 export interface BootstrapData {
@@ -164,6 +170,7 @@ export interface NexusAPI {
   xboxDisconnect(): Promise<BootstrapData>;
   checkUpdate(): Promise<UpdateInfo>;
   installUpdate(info: UpdateInfo): Promise<UpdateInstallResult>;
+  onUpdateEvent(listener: (event: UpdateProgress) => void): () => void;
   toggleFavorite(gameId: number): Promise<void>;
   getCover(gameId: number): Promise<string | null>;
   launchGame(gameId: number): Promise<LaunchResult>;

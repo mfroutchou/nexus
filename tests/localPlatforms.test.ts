@@ -90,7 +90,8 @@ describe('Xbox / Microsoft Store', () => {
     const games = parseAppxPackages(JSON.stringify([
       { Name: 'BethesdaSoftworks.RedDeadRedemption2-PC', InstallLocation: 'C:\\XboxGames\\RDR2' },
       { Name: 'Microsoft.MinecraftUWPConsole', InstallLocation: 'C:\\XboxGames\\Minecraft' },
-      { Name: 'Microsoft.WindowsCalculator', InstallLocation: 'C:\\WindowsApps\\Calculator' },
+      { Name: 'Microsoft.WindowsCalculator', InstallLocation: 'C:\\Windows\\SystemApps\\Microsoft.WindowsCalculator_8wekyb3d8bbwe' },
+      { Name: 'Custom.SystemThing', InstallLocation: 'C:\\Windows\\SystemApps\\Custom.SystemThing' },
       { Name: 'Microsoft.XboxGamingOverlay', InstallLocation: 'C:\\WindowsApps\\Overlay' },
       { Name: 'Microsoft.UI.Xaml', InstallLocation: 'C:\\WindowsApps\\Xaml', IsFramework: true },
       { Name: 'SomePublisher.GameResources', InstallLocation: 'C:\\WindowsApps\\Resources', IsResourcePackage: true },

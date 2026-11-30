@@ -28,6 +28,7 @@ import type {
   SyncEvent,
   SyncResult,
   UpdateInfo,
+  UpdateProgress,
   XboxConnectInput,
 } from '../shared/types';
 
@@ -41,6 +42,10 @@ let syncing = false;
 
 function emit(event: SyncEvent): void {
   mainWindow?.webContents.send('nexus:sync-event', event);
+}
+
+function emitUpdate(event: UpdateProgress): void {
+  mainWindow?.webContents.send('nexus:update-event', event);
 }
 
 function currentSettings(): AppSettings {
@@ -468,8 +473,28 @@ function registerIpc(): void {
     return bootstrap();
   });
 
-  ipcMain.handle('nexus:check-update', () => checkForUpdate());
-  ipcMain.handle('nexus:install-update', async (_event, info: UpdateInfo) => installUpdate(info));
+  ipcMain.handle('nexus:check-update', async () => {
+    emitUpdate({ phase: 'checking', message: 'Vérification de la dernière version…' });
+    try {
+      const info = await checkForUpdate();
+      emitUpdate({
+        phase: 'done',
+        message: info.updateAvailable ? `Version ${info.latestVersion} disponible.` : 'NEXUS est à jour.',
+      });
+      return info;
+    } catch (error) {
+      emitUpdate({ phase: 'error', message: error instanceof Error ? error.message : 'Vérification impossible.' });
+      throw error;
+    }
+  });
+  ipcMain.handle('nexus:install-update', async (_event, info: UpdateInfo) => {
+    try {
+      return await installUpdate(info, emitUpdate);
+    } catch (error) {
+      emitUpdate({ phase: 'error', message: error instanceof Error ? error.message : 'Mise à jour impossible.' });
+      throw error;
+    }
+  });
 
   ipcMain.handle('nexus:toggle-favorite', (_event, gameId: number) => {
     db.toggleFavorite(Number(gameId));

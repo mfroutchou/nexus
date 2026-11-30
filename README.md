@@ -27,17 +27,17 @@ La dernière version est disponible sur la [page des releases](https://github.co
 
 | Système | Fichier |
 | --- | --- |
-| Windows (installateur) | [NEXUS-1.6.1-win32-x64.exe](https://github.com/mfroutchou/nexus/releases/download/v1.6.1/NEXUS-1.6.1-win32-x64.exe) |
-| Windows (portable) | [NEXUS-Portable-1.6.1-x64.exe](https://github.com/mfroutchou/nexus/releases/download/v1.6.1/NEXUS-Portable-1.6.1-x64.exe) |
-| Linux (AppImage) | [NEXUS-1.6.1-linux-x86_64.AppImage](https://github.com/mfroutchou/nexus/releases/download/v1.6.1/NEXUS-1.6.1-linux-x86_64.AppImage) |
-| Linux (.deb) | [NEXUS-1.6.1-linux-amd64.deb](https://github.com/mfroutchou/nexus/releases/download/v1.6.1/NEXUS-1.6.1-linux-amd64.deb) |
-| macOS (.dmg) | [NEXUS-1.6.1-darwin-arm64.dmg](https://github.com/mfroutchou/nexus/releases/download/v1.6.1/NEXUS-1.6.1-darwin-arm64.dmg) |
+| Windows (installateur) | [NEXUS-1.6.2-win32-x64.exe](https://github.com/mfroutchou/nexus/releases/download/v1.6.2/NEXUS-1.6.2-win32-x64.exe) |
+| Windows (portable) | [NEXUS-Portable-1.6.2-x64.exe](https://github.com/mfroutchou/nexus/releases/download/v1.6.2/NEXUS-Portable-1.6.2-x64.exe) |
+| Linux (AppImage) | [NEXUS-1.6.2-linux-x86_64.AppImage](https://github.com/mfroutchou/nexus/releases/download/v1.6.2/NEXUS-1.6.2-linux-x86_64.AppImage) |
+| Linux (.deb) | [NEXUS-1.6.2-linux-amd64.deb](https://github.com/mfroutchou/nexus/releases/download/v1.6.2/NEXUS-1.6.2-linux-amd64.deb) |
+| macOS (.dmg) | [NEXUS-1.6.2-darwin-arm64.dmg](https://github.com/mfroutchou/nexus/releases/download/v1.6.2/NEXUS-1.6.2-darwin-arm64.dmg) |
 
 ## Mises à jour
 
 Dans **Paramètres → Mise à jour**, NEXUS vérifie automatiquement la dernière release. Si une version plus récente existe, cliquez sur **Mettre à jour** :
 
-- **Windows** : l'installateur est téléchargé puis lancé en silencieux après la fermeture de NEXUS. L'installation se fait toujours dans le même dossier, donc l'ancienne version est remplacée (les jeux, favoris et paramètres restent dans le dossier de données de l'application).
+- **Windows** : l'installateur est téléchargé puis lancé en silencieux après la fermeture de NEXUS via un script PowerShell basé sur le PID du processus (plus fiable qu'un `.cmd`). Une barre de progression affiche le téléchargement et l'installation. L'installation se fait toujours dans le même dossier, donc l'ancienne version est remplacée (les jeux, favoris et paramètres restent dans le dossier de données de l'application).
 - **Linux / macOS** : le téléchargement de l'AppImage / du `.dmg` s'ouvre dans le navigateur.
 
 Vous pouvez aussi relancer l'installateur téléchargé manuellement : il remplacera l'ancienne version.
@@ -94,7 +94,7 @@ Cette intégration est **communautaire** : elle utilise un client Microsoft publ
 5. Dans NEXUS : **Paramètres → Xbox**, collez le Client ID puis cliquez sur **Se connecter avec Xbox**. Le navigateur Microsoft s'ouvre ; validez la connexion.
 6. Lancez une **synchronisation** : NEXUS récupère le XUID, appelle TitleHub et ajoute vos titres possédés.
 
-Seuls les titres de type **Game** sont conservés : applications, bundles et entrées masquées sont ignorés et les anciennes entrées obsolètes sont supprimées à la synchronisation. Les jaquettes sont prises dans TitleHub (`BoxArt`, `Poster`, `Logo`, `displayImage`) puis, si besoin, dans le catalogue Microsoft. Le jeton de rafraîchissement est chiffré via `safeStorage`. Les paquets Appx installés restent détectés localement même sans connexion ; les composants système/framework (`Xbox`, `Gaming Services`, `UI.Xaml`, `VCLibs`, calculatrice, etc.) sont exclus, tandis que les vrais jeux Microsoft (Minecraft, Forza, Halo, Gears…) sont conservés.
+Seuls les titres de type **Game** sont conservés : applications, bundles et entrées masquées sont ignorés et les anciennes entrées obsolètes sont supprimées à la synchronisation. Les jaquettes sont prises dans TitleHub (`BoxArt`, `Poster`, `Logo`, `displayImage`) puis, si besoin, dans le catalogue Microsoft. Le jeton de rafraîchissement est chiffré via `safeStorage`. Les paquets Appx installés restent détectés localement même sans connexion ; les composants système/framework et tout ce qui est installé dans `C:\Windows\SystemApps` (`Xbox`, `Gaming Services`, `UI.Xaml`, `VCLibs`, calculatrice, etc.) sont exclus, tandis que les vrais jeux Microsoft (Minecraft, Forza, Halo, Gears…) sont conservés.
 
 ## Limites des autres plateformes
 

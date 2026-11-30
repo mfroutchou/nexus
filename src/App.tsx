@@ -264,6 +264,7 @@ export default function App() {
               }}
               onCheckUpdate={async () => window.nexus.checkUpdate()}
               onInstallUpdate={async (info) => window.nexus.installUpdate(info)}
+              onUpdateEvent={(listener) => window.nexus.onUpdateEvent(listener)}
             />
           ) : null}
         </div>

@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import type { AccountConnectResult, AppSettings, EpicConnectInput, EpicConnectResult, SettingsPatch, UpdateInfo, UpdateInstallResult, XboxConnectInput } from '../../shared/types';
+import type { AccountConnectResult, AppSettings, EpicConnectInput, EpicConnectResult, SettingsPatch, UpdateInfo, UpdateInstallResult, UpdateProgress, XboxConnectInput } from '../../shared/types';
 import { Icon } from '../components/Icon';
 
 interface SettingsPageProps {
@@ -17,6 +17,7 @@ interface SettingsPageProps {
   onXboxDisconnect: () => Promise<void>;
   onCheckUpdate: () => Promise<UpdateInfo>;
   onInstallUpdate: (info: UpdateInfo) => Promise<UpdateInstallResult>;
+  onUpdateEvent: (listener: (event: UpdateProgress) => void) => () => void;
 }
 
 const PLATFORM_CHOICES = ['steam', 'epic', 'ubisoft', 'rockstar', 'ea', 'battlenet', 'gog', 'xbox'] as const;
@@ -36,6 +37,7 @@ export function SettingsPage({
   onXboxDisconnect,
   onCheckUpdate,
   onInstallUpdate,
+  onUpdateEvent,
 }: SettingsPageProps) {
   const [form, setForm] = useState<AppSettings>(settings);
   const [saving, setSaving] = useState(false);
@@ -49,6 +51,7 @@ export function SettingsPage({
   const [checkingUpdate, setCheckingUpdate] = useState(false);
   const [installingUpdate, setInstallingUpdate] = useState(false);
   const [updateMessage, setUpdateMessage] = useState<{ text: string; ok: boolean } | null>(null);
+  const [updateProgress, setUpdateProgress] = useState<UpdateProgress | null>(null);
   const [newFolderPath, setNewFolderPath] = useState('');
   const [newFolderPlatform, setNewFolderPlatform] = useState<(typeof PLATFORM_CHOICES)[number]>('rockstar');
 
@@ -188,6 +191,8 @@ export function SettingsPage({
     void checkUpdate();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
+  useEffect(() => onUpdateEvent(setUpdateProgress), [onUpdateEvent]);
 
   return (
     <div className="page settings-page">
@@ -496,6 +501,17 @@ export function SettingsPage({
             {updateInfo?.notes ? <><br />Notes de la release : {updateInfo.notes.split('\n').slice(0, 3).join(' · ')}</> : null}
           </div>
           {updateMessage ? <p className={`settings-notice ${updateMessage.ok ? 'success' : 'error'}`}>{updateMessage.text}</p> : null}
+          {updateProgress ? (
+            <div className="update-progress">
+              <div className="update-progress-label">
+                <span>{updateProgress.message}</span>
+                {typeof updateProgress.percent === 'number' ? <span>{updateProgress.percent} %</span> : null}
+              </div>
+              <div className="update-progress-track">
+                <div className="update-progress-bar" style={{ width: `${updateProgress.percent ?? (updateProgress.phase === 'downloading' ? 4 : 100)}%` }} />
+              </div>
+            </div>
+          ) : null}
           <div className="field-inline">
             <button type="button" className="btn btn-ghost" disabled={checkingUpdate} onClick={() => void checkUpdate()}>
               <Icon name="sync" size={16} /> {checkingUpdate ? 'Vérification…' : 'Vérifier les mises à jour'}

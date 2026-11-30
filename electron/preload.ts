@@ -1,6 +1,6 @@
 /** Pont IPC exposé au renderer (contextIsolation activé, aucun accès Node direct). */
 import { contextBridge, ipcRenderer } from 'electron';
-import type { NexusAPI, SyncEvent } from '../shared/types';
+import type { NexusAPI, SyncEvent, UpdateProgress } from '../shared/types';
 
 const api: NexusAPI = {
   bootstrap: () => ipcRenderer.invoke('nexus:bootstrap'),
@@ -24,6 +24,11 @@ const api: NexusAPI = {
     const wrapped = (_event: Electron.IpcRendererEvent, payload: SyncEvent) => listener(payload);
     ipcRenderer.on('nexus:sync-event', wrapped);
     return () => ipcRenderer.removeListener('nexus:sync-event', wrapped);
+  },
+  onUpdateEvent: (listener) => {
+    const wrapped = (_event: Electron.IpcRendererEvent, payload: UpdateProgress) => listener(payload);
+    ipcRenderer.on('nexus:update-event', wrapped);
+    return () => ipcRenderer.removeListener('nexus:update-event', wrapped);
   },
 };
 
