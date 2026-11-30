@@ -210,6 +210,7 @@ export default function App() {
           onSync={() => void handleSync()}
           syncing={syncing}
           lastSync={data.sync.lastSyncAt}
+          version={data.appVersion}
         />
         <div className="content-scroll">
           {view === 'dashboard' && !searched ? (

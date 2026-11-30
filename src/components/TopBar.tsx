@@ -9,14 +9,15 @@ interface TopBarProps {
   onSync: () => void;
   syncing: boolean;
   lastSync: number | null;
+  version: string;
 }
 
-export function TopBar({ title, subtitle, search, onSearch, onSync, syncing, lastSync }: TopBarProps) {
+export function TopBar({ title, subtitle, search, onSearch, onSync, syncing, lastSync, version }: TopBarProps) {
   return (
     <header className="topbar">
       <div className="topbar-heading">
         <h1>{title}</h1>
-        <p>{subtitle}</p>
+        <p>{subtitle} <span className="version-badge">v{version}</span></p>
       </div>
       <div className="topbar-actions">
         <label className="search-box">
