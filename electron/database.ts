@@ -14,6 +14,8 @@ export const DEFAULT_SETTINGS: AppSettings = {
   epicRefreshToken: '',
   epicConnected: false,
   epicAccountId: '',
+  rockstarConnected: false,
+  rockstarAccountId: '',
   gogRefreshToken: '',
   gogConnected: false,
   gogUserId: '',

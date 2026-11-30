@@ -27,11 +27,11 @@ La dernière version est disponible sur la [page des releases](https://github.co
 
 | Système | Fichier |
 | --- | --- |
-| Windows (installateur) | [NEXUS-1.6.4-win32-x64.exe](https://github.com/mfroutchou/nexus/releases/download/v1.6.4/NEXUS-1.6.4-win32-x64.exe) |
-| Windows (portable) | [NEXUS-Portable-1.6.4-x64.exe](https://github.com/mfroutchou/nexus/releases/download/v1.6.4/NEXUS-Portable-1.6.4-x64.exe) |
-| Linux (AppImage) | [NEXUS-1.6.4-linux-x86_64.AppImage](https://github.com/mfroutchou/nexus/releases/download/v1.6.4/NEXUS-1.6.4-linux-x86_64.AppImage) |
-| Linux (.deb) | [NEXUS-1.6.4-linux-amd64.deb](https://github.com/mfroutchou/nexus/releases/download/v1.6.4/NEXUS-1.6.4-linux-amd64.deb) |
-| macOS (.dmg) | [NEXUS-1.6.4-darwin-arm64.dmg](https://github.com/mfroutchou/nexus/releases/download/v1.6.4/NEXUS-1.6.4-darwin-arm64.dmg) |
+| Windows (installateur) | [NEXUS-1.7.0-win32-x64.exe](https://github.com/mfroutchou/nexus/releases/download/v1.7.0/NEXUS-1.7.0-win32-x64.exe) |
+| Windows (portable) | [NEXUS-Portable-1.7.0-x64.exe](https://github.com/mfroutchou/nexus/releases/download/v1.7.0/NEXUS-Portable-1.7.0-x64.exe) |
+| Linux (AppImage) | [NEXUS-1.7.0-linux-x86_64.AppImage](https://github.com/mfroutchou/nexus/releases/download/v1.7.0/NEXUS-1.7.0-linux-x86_64.AppImage) |
+| Linux (.deb) | [NEXUS-1.7.0-linux-amd64.deb](https://github.com/mfroutchou/nexus/releases/download/v1.7.0/NEXUS-1.7.0-linux-amd64.deb) |
+| macOS (.dmg) | [NEXUS-1.7.0-darwin-arm64.dmg](https://github.com/mfroutchou/nexus/releases/download/v1.7.0/NEXUS-1.7.0-darwin-arm64.dmg) |
 
 ## Mises à jour
 
@@ -138,3 +138,8 @@ Aucun mot de passe de compte gaming n'est demandé. Les jetons sont stockés loc
 ## Licence
 
 MIT © mfroutchou
+
+
+## Connexions intégrées (v1.7.0)
+
+Epic Games et Xbox s'ouvrent maintenant dans une **fenêtre intégrée à NEXUS**, comme GOG Galaxy : plus besoin de basculer vers le navigateur ni de copier un code. Rockstar propose aussi une connexion intégrée sur le site officiel ; le mot de passe reste sur le site et n'est jamais lu ni stocké par NEXUS. Rockstar n'ayant pas d'API publique de bibliothèque, seuls les jeux installés localement sont détectés après connexion.

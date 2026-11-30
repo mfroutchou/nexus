@@ -270,6 +270,14 @@ export default function App() {
               onGogDisconnect={async () => {
                 setData(await window.nexus.gogDisconnect());
               }}
+              onRockstarConnect={async () => {
+                const result = await window.nexus.rockstarConnect();
+                if (result.ok) await refresh();
+                return result;
+              }}
+              onRockstarDisconnect={async () => {
+                setData(await window.nexus.rockstarDisconnect());
+              }}
               onXboxConnect={async (input) => {
                 const result = await window.nexus.xboxConnect(input);
                 if (result.ok) await refresh();

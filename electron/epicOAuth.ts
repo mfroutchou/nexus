@@ -3,12 +3,12 @@
  * Les identifiants sont ceux de l'application développeur de l'utilisateur :
  * aucun mot de passe Epic n'est manipulé ici.
  *
- * Le serveur local reçoit le code d'autorisation sur une adresse de bouclage.
- * Pensez à déclarer exactement `EPIC_REDIRECT_URI` dans le client du Developer Portal.
+ * La fenêtre intégrée intercepte l'URI de redirection : aucun serveur local ni
+ * copie de code manuelle. Pensez à déclarer exactement `EPIC_REDIRECT_URI` dans
+ * le client du Developer Portal.
  */
 import { createHash, randomBytes } from 'node:crypto';
-import http from 'node:http';
-import { shell } from 'electron';
+import { openOAuthWindow } from './oauthWindow';
 
 export const EPIC_REDIRECT_URI = 'http://localhost:47777/callback';
 const AUTHORIZE_URL = 'https://www.epicgames.com/id/authorize';
@@ -124,67 +124,7 @@ export function refreshEpicAccessToken(
   );
 }
 
-function waitForCode(state: string, authorizeUrl: string): Promise<string> {
-  return new Promise((resolve, reject) => {
-    let settled = false;
-    let timeout: NodeJS.Timeout | null = null;
-    const server = http.createServer((request, response) => {
-      let url: URL;
-      try {
-        url = new URL(request.url ?? '/', EPIC_REDIRECT_URI);
-      } catch {
-        response.writeHead(400).end('Requête invalide');
-        return;
-      }
-      if (url.pathname !== '/callback') {
-        response.writeHead(404).end('Introuvable');
-        return;
-      }
-      response.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' });
-      response.end(
-        '<!doctype html><html lang="fr"><meta charset="utf-8"><title>NEXUS — Epic</title>' +
-          '<body style="font-family:system-ui;background:#08080d;color:#f4f4f5;display:grid;place-items:center;height:100vh;margin:0">' +
-          '<div style="text-align:center"><h1>Connexion Epic terminée</h1><p>Vous pouvez fermer cette fenêtre et revenir sur NEXUS.</p></div>' +
-          '</body></html>',
-      );
-      finish();
-      const error = url.searchParams.get('error');
-      const code = url.searchParams.get('code');
-      if (error) reject(new Error(`Epic OAuth : ${url.searchParams.get('error_description') || error}`));
-      else if (!code || url.searchParams.get('state') !== state) reject(new Error('Epic OAuth : réponse de connexion invalide (state).'));
-      else resolve(code);
-    });
-
-    const finish = () => {
-      if (settled) return;
-      settled = true;
-      if (timeout) clearTimeout(timeout);
-      try {
-        server.close();
-      } catch {
-        // Serveur déjà fermé.
-      }
-    };
-
-    server.once('error', (error) => {
-      finish();
-      reject(new Error(`Impossible d'ouvrir le port 47777 : ${error.message}`));
-    });
-    server.listen(47777, '127.0.0.1', () => {
-      void shell.openExternal(authorizeUrl).catch((error: unknown) => {
-        finish();
-        reject(new Error(`Impossible d'ouvrir le navigateur : ${String(error)}`));
-      });
-    });
-    timeout = setTimeout(() => {
-      finish();
-      reject(new Error('Connexion Epic expirée (5 minutes).'));
-    }, 5 * 60 * 1000);
-    timeout.unref?.();
-  });
-}
-
-/** Ouvre le navigateur, attend le code, puis le convertit en jetons. */
+/** Ouvre la connexion Epic dans une fenêtre intégrée, intercepte le code, puis l'échange contre des jetons. */
 export async function authorizeWithBrowser(credentials: EpicOAuthCredentials): Promise<EpicTokens> {
   if (!credentials.clientId.trim() || !credentials.clientSecret.trim()) {
     throw new Error('Renseignez le Client ID et le Client Secret Epic dans les paramètres.');
@@ -192,6 +132,13 @@ export async function authorizeWithBrowser(credentials: EpicOAuthCredentials): P
   const state = toBase64Url(randomBytes(24));
   const verifier = toBase64Url(randomBytes(48));
   const url = buildAuthorizeUrl(credentials.clientId.trim(), state, pkceChallenge(verifier));
-  const code = await waitForCode(state, url);
+  const finalUrl = await openOAuthWindow({ title: 'Connexion Epic', url, redirectUri: EPIC_REDIRECT_URI });
+  const parsed = new URL(finalUrl);
+  const error = parsed.searchParams.get('error');
+  const code = parsed.searchParams.get('code');
+  if (error) throw new Error(`Epic OAuth : ${parsed.searchParams.get('error_description') || error}`);
+  if (!code || parsed.searchParams.get('state') !== state) {
+    throw new Error('Epic OAuth : réponse de connexion invalide (state).');
+  }
   return exchangeAuthorizationCode(code, verifier, credentials);
 }

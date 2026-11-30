@@ -14,6 +14,8 @@ interface SettingsPageProps {
   onEpicDisconnect: () => Promise<void>;
   onGogConnect: () => Promise<AccountConnectResult>;
   onGogDisconnect: () => Promise<void>;
+  onRockstarConnect: () => Promise<AccountConnectResult>;
+  onRockstarDisconnect: () => Promise<void>;
   onXboxConnect: (input: XboxConnectInput) => Promise<AccountConnectResult>;
   onXboxDisconnect: () => Promise<void>;
   onCheckUpdate: () => Promise<UpdateInfo>;
@@ -36,6 +38,8 @@ export function SettingsPage({
   onEpicDisconnect,
   onGogConnect,
   onGogDisconnect,
+  onRockstarConnect,
+  onRockstarDisconnect,
   onXboxConnect,
   onXboxDisconnect,
   onCheckUpdate,
@@ -49,6 +53,8 @@ export function SettingsPage({
   const [epicMessage, setEpicMessage] = useState<{ text: string; ok: boolean } | null>(null);
   const [gogBusy, setGogBusy] = useState(false);
   const [gogMessage, setGogMessage] = useState<{ text: string; ok: boolean } | null>(null);
+  const [rockstarBusy, setRockstarBusy] = useState(false);
+  const [rockstarMessage, setRockstarMessage] = useState<{ text: string; ok: boolean } | null>(null);
   const [xboxBusy, setXboxBusy] = useState(false);
   const [xboxMessage, setXboxMessage] = useState<{ text: string; ok: boolean } | null>(null);
   const [updateInfo, setUpdateInfo] = useState<UpdateInfo | null>(null);
@@ -133,6 +139,29 @@ export function SettingsPage({
       setGogMessage({ text: 'Compte GOG déconnecté.', ok: true });
     } finally {
       setGogBusy(false);
+    }
+  };
+
+  const connectRockstar = async () => {
+    setRockstarBusy(true);
+    setRockstarMessage(null);
+    try {
+      const result = await onRockstarConnect();
+      setRockstarMessage({ text: result.message, ok: result.ok });
+    } catch (error) {
+      setRockstarMessage({ text: error instanceof Error ? error.message : 'Connexion Rockstar impossible.', ok: false });
+    } finally {
+      setRockstarBusy(false);
+    }
+  };
+
+  const disconnectRockstar = async () => {
+    setRockstarBusy(true);
+    try {
+      await onRockstarDisconnect();
+      setRockstarMessage({ text: 'Session Rockstar supprimée.', ok: true });
+    } finally {
+      setRockstarBusy(false);
     }
   };
 
@@ -302,7 +331,7 @@ export function SettingsPage({
             Créez un client OAuth sur
             {' '}<button type="button" className="inline-link" onClick={() => onOpenExternal('https://dev.epicgames.com/portal/')}>dev.epicgames.com/portal</button>
             {' '}et déclarez exactement cette URL de redirection : <code>http://localhost:47777/callback</code>.
-            {' '}Aucun mot de passe Epic n’est demandé.
+            {' '}La connexion s’ouvre directement dans NEXUS : aucun navigateur à basculer ni code à copier. Votre mot de passe reste sur la page officielle Epic.
             {settings.epicAccountId ? <><br />Compte connecté : <code>{settings.epicAccountId}</code></> : null}
           </div>
           {epicMessage ? <p className={`settings-notice ${epicMessage.ok ? 'success' : 'error'}`}>{epicMessage.text}</p> : null}
@@ -346,6 +375,31 @@ export function SettingsPage({
         <div className="settings-section-head">
           <span className="settings-icon tone-blue"><Icon name="gamepad" size={20} /></span>
           <div>
+            <h3>Rockstar Games <small className={`connection-badge ${settings.rockstarConnected ? 'online' : ''}`}>{settings.rockstarConnected ? 'Connecté' : 'Non connecté'}</small></h3>
+            <p>Connexion simplifiée dans une fenêtre intégrée, comme GOG Galaxy.</p>
+          </div>
+        </div>
+        <div className="settings-fields">
+          <div className="field-hint">
+            Connectez-vous sur le site officiel dans la fenêtre qui s'ouvre : elle se ferme dès que la session est détectée (sinon fermez-la manuellement). Votre mot de passe reste sur le site Rockstar : NEXUS ne le lit pas et ne le stocke pas.
+            <br />Rockstar n’offre pas d’API publique de bibliothèque : seuls les jeux installés localement sont ajoutés, même après connexion.
+          </div>
+          {rockstarMessage ? <p className={`settings-notice ${rockstarMessage.ok ? 'success' : 'error'}`}>{rockstarMessage.text}</p> : null}
+          <div className="field-inline">
+            <button type="button" className="btn btn-ghost" disabled={rockstarBusy} onClick={() => void connectRockstar()}>
+              <Icon name="gamepad" size={16} /> {rockstarBusy ? 'Connexion…' : settings.rockstarConnected ? 'Reconnecter Rockstar' : 'Se connecter avec Rockstar'}
+            </button>
+            {settings.rockstarConnected ? (
+              <button type="button" className="btn btn-ghost" disabled={rockstarBusy} onClick={() => void disconnectRockstar()}>Déconnecter</button>
+            ) : null}
+          </div>
+        </div>
+      </section>
+
+      <section className="settings-section panel">
+        <div className="settings-section-head">
+          <span className="settings-icon tone-blue"><Icon name="gamepad" size={20} /></span>
+          <div>
             <h3>Xbox <small className={`connection-badge ${settings.xboxConnected ? 'online' : ''}`}>{settings.xboxConnected ? 'Connecté' : 'Non connecté'}</small></h3>
             <p>Pour récupérer vos jeux Xbox possédés mais non installés.</p>
           </div>
@@ -355,7 +409,7 @@ export function SettingsPage({
             Dans <button type="button" className="link-button" onClick={() => onOpenExternal('https://portal.azure.com/#blade/Microsoft_AAD_RegisteredApps/ApplicationsListBlade')}>Azure → App registrations</button>,
             créez une application, ajoutez la plateforme <strong>Mobile and desktop applications</strong> avec l'URI de redirection
             <code> http://localhost:47778/callback</code>, puis copiez l'<strong>ID d'application (client ID)</strong>.
-            <br />Ce n'est <strong>pas un PAT</strong> et aucun secret n'est nécessaire. Aucun mot de passe n'est demandé dans NEXUS.
+            <br />Ce n'est <strong>pas un PAT</strong> et aucun secret n'est nécessaire. La connexion s’ouvre directement dans NEXUS : votre mot de passe reste sur la page officielle Microsoft.
             {settings.xboxXuid ? <><br />XUID connecté : <code>{settings.xboxXuid}</code></> : null}
           </div>
           <label className="field">

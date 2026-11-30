@@ -67,6 +67,7 @@ export async function installUpdate(
   const script = path.join(tempDir, 'install.ps1');
   const escapedInstaller = installer.replace(/'/g, "''");
   const escapedScript = script.replace(/'/g, "''");
+  const escapedExe = app.getPath('exe').replace(/'/g, "''");
   const body = [
     `$installer = '${escapedInstaller}'`,
     `$started = Get-Date`,
@@ -74,6 +75,9 @@ export async function installUpdate(
     `Start-Process -FilePath $installer -ArgumentList '/S' -Wait -ErrorAction SilentlyContinue`,
     `Remove-Item -LiteralPath $installer -Force -ErrorAction SilentlyContinue`,
     `Remove-Item -LiteralPath '${escapedScript}' -Force -ErrorAction SilentlyContinue`,
+    `Start-Sleep -Seconds 2`,
+    `$candidates = @('${escapedExe}', "$env:LOCALAPPDATA\\NEXUS\\NEXUS.exe", "$env:LOCALAPPDATA\\Programs\\NEXUS\\NEXUS.exe")`,
+    `foreach ($candidate in $candidates) { if (Test-Path -LiteralPath $candidate) { Start-Process -FilePath $candidate; break } }`,
   ].join('\r\n');
   fs.writeFileSync(script, body, 'utf8');
 
@@ -84,5 +88,5 @@ export async function installUpdate(
   );
   child.unref();
   setTimeout(() => app.quit(), 700);
-  return { started: true, message: 'Mise à jour lancée. NEXUS se ferme pour permettre l’installation.' };
+  return { started: true, message: 'Mise à jour lancée. NEXUS va redémarrer avec la nouvelle version.' };
 }

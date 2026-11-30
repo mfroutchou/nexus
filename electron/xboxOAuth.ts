@@ -2,10 +2,10 @@
  * Connexion Microsoft/Xbox via le flux « authorization code » public (client Azure).
  * Aucun secret ni mot de passe n'est manipulé : l'utilisateur fournit uniquement
  * l'ID d'application (client ID) enregistrée avec la redirection locale ci-dessous.
+ * La connexion se fait dans une fenêtre intégrée, sans serveur local.
  */
 import { randomBytes } from 'node:crypto';
-import http from 'node:http';
-import { shell } from 'electron';
+import { openOAuthWindow } from './oauthWindow';
 
 export const XBOX_REDIRECT_URI = 'http://localhost:47778/callback';
 const AUTHORIZE_URL = 'https://login.live.com/oauth20_authorize.srf';
@@ -68,72 +68,19 @@ export function refreshXboxAccessToken(refreshToken: string, clientId: string): 
   return postToken({ grant_type: 'refresh_token', refresh_token: refreshToken, scope: SCOPE }, clientId);
 }
 
-function waitForCode(state: string, authorizeUrl: string): Promise<string> {
-  return new Promise((resolve, reject) => {
-    let settled = false;
-    let timeout: NodeJS.Timeout | null = null;
-    const server = http.createServer((request, response) => {
-      let url: URL;
-      try {
-        url = new URL(request.url ?? '/', XBOX_REDIRECT_URI);
-      } catch {
-        response.writeHead(400).end('Requête invalide');
-        return;
-      }
-      if (url.pathname !== '/callback') {
-        response.writeHead(404).end('Introuvable');
-        return;
-      }
-      response.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' });
-      response.end(
-        '<!doctype html><html lang="fr"><meta charset="utf-8"><title>NEXUS — Xbox</title>' +
-          '<body style="font-family:system-ui;background:#08080d;color:#f4f4f5;display:grid;place-items:center;height:100vh;margin:0">' +
-          '<div style="text-align:center"><h1>Connexion Xbox terminée</h1><p>Vous pouvez fermer cette fenêtre et revenir sur NEXUS.</p></div>' +
-          '</body></html>',
-      );
-      finish();
-      const error = url.searchParams.get('error');
-      const code = url.searchParams.get('code');
-      if (error) reject(new Error(`Microsoft OAuth : ${url.searchParams.get('error_description') || error}`));
-      else if (!code || url.searchParams.get('state') !== state) reject(new Error('Microsoft OAuth : réponse de connexion invalide (state).'));
-      else resolve(code);
-    });
-
-    const finish = () => {
-      if (settled) return;
-      settled = true;
-      if (timeout) clearTimeout(timeout);
-      try {
-        server.close();
-      } catch {
-        // Serveur déjà fermé.
-      }
-    };
-
-    server.once('error', (error) => {
-      finish();
-      reject(new Error(`Impossible d'ouvrir le port 47778 : ${error.message}`));
-    });
-    server.listen(47778, '127.0.0.1', () => {
-      void shell.openExternal(authorizeUrl).catch((error: unknown) => {
-        finish();
-        reject(new Error(`Impossible d'ouvrir le navigateur : ${String(error)}`));
-      });
-    });
-    timeout = setTimeout(() => {
-      finish();
-      reject(new Error('Connexion Xbox expirée (5 minutes).'));
-    }, 5 * 60 * 1000);
-    timeout.unref?.();
-  });
-}
-
-/** Ouvre le navigateur Microsoft, attend le code, puis le convertit en jetons. */
+/** Ouvre la connexion Microsoft dans une fenêtre intégrée, intercepte le code, puis l'échange. */
 export async function authorizeXboxWithBrowser(clientId: string): Promise<XboxOAuthTokens> {
   const cleanId = clientId.trim();
   if (!cleanId) throw new Error('Renseignez le Client ID de votre application Azure dans les paramètres.');
   const state = randomBytes(24).toString('base64url');
   const url = buildXboxAuthorizeUrl(cleanId, state);
-  const code = await waitForCode(state, url);
+  const finalUrl = await openOAuthWindow({ title: 'Connexion Xbox', url, redirectUri: XBOX_REDIRECT_URI });
+  const parsed = new URL(finalUrl);
+  const error = parsed.searchParams.get('error');
+  const code = parsed.searchParams.get('code');
+  if (error) throw new Error(`Microsoft OAuth : ${parsed.searchParams.get('error_description') || error}`);
+  if (!code || parsed.searchParams.get('state') !== state) {
+    throw new Error('Microsoft OAuth : réponse de connexion invalide (state).');
+  }
   return exchangeXboxCode(code, cleanId);
 }

@@ -76,6 +76,8 @@ export interface AppSettings {
   epicRefreshToken: string;
   epicConnected: boolean;
   epicAccountId: string;
+  rockstarConnected: boolean;
+  rockstarAccountId: string;
   gogRefreshToken: string;
   gogConnected: boolean;
   gogUserId: string;
@@ -168,6 +170,8 @@ export interface NexusAPI {
   epicDisconnect(): Promise<BootstrapData>;
   gogConnect(): Promise<AccountConnectResult>;
   gogDisconnect(): Promise<BootstrapData>;
+  rockstarConnect(): Promise<AccountConnectResult>;
+  rockstarDisconnect(): Promise<BootstrapData>;
   xboxConnect(input: XboxConnectInput): Promise<AccountConnectResult>;
   xboxDisconnect(): Promise<BootstrapData>;
   checkUpdate(): Promise<UpdateInfo>;

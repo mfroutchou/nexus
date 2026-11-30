@@ -59,6 +59,7 @@ export function registerDefaultAdapters(
   epicConnected = false,
   gogConnected = false,
   xboxConnected = false,
+  rockstarConnected = false,
 ): void {
   registerAdapter(createSteamAdapter(steamPathOverride));
   const planned: Array<Omit<PlatformAdapter, 'scan'>> = [
@@ -73,7 +74,16 @@ export function registerDefaultAdapters(
       supportsApi: true,
     },
     { id: 'ubisoft', name: 'Ubisoft Connect', detail: 'Détection locale via le registre Windows', status: 'available', supportsLocalScan: true, supportsApi: false },
-    { id: 'rockstar', name: 'Rockstar Games Launcher', detail: 'Détection locale (registre et dossiers Windows)', status: 'available', supportsLocalScan: true, supportsApi: false },
+    {
+      id: 'rockstar',
+      name: 'Rockstar Games Launcher',
+      detail: rockstarConnected
+        ? 'Session Rockstar + détection locale (aucune API publique de bibliothèque)'
+        : 'Détection locale (registre et dossiers Windows)',
+      status: rockstarConnected ? 'active' : 'available',
+      supportsLocalScan: true,
+      supportsApi: false,
+    },
     { id: 'ea', name: 'EA App', detail: 'Détection locale via le registre Windows', status: 'available', supportsLocalScan: true, supportsApi: false },
     { id: 'battlenet', name: 'Battle.net', detail: 'Détection locale via le registre Windows', status: 'available', supportsLocalScan: true, supportsApi: false },
     {
