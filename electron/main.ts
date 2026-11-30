@@ -133,6 +133,7 @@ function bootstrap(): BootstrapData {
 
   return {
     games,
+    hiddenGames: db.getHiddenGames(),
     platforms,
     stats,
     settings: {
@@ -498,6 +499,10 @@ function registerIpc(): void {
 
   ipcMain.handle('nexus:toggle-favorite', (_event, gameId: number) => {
     db.toggleFavorite(Number(gameId));
+  });
+
+  ipcMain.handle('nexus:set-game-hidden', (_event, gameId: number, hidden: boolean) => {
+    db.setGameHidden(Number(gameId), hidden !== false);
   });
 
   ipcMain.handle('nexus:get-cover', (_event, gameId: number) => {

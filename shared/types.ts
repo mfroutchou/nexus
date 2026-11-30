@@ -20,6 +20,7 @@ export interface Game {
   sizeBytes: number;
   isInstalled: boolean;
   isFavorite: boolean;
+  isHidden: boolean;
   playtimeMinutes: number;
   lastPlayed: number | null;
   categories: string[];
@@ -139,6 +140,7 @@ export type SettingsPatch = Partial<AppSettings>;
 
 export interface BootstrapData {
   games: Game[];
+  hiddenGames: Game[];
   platforms: PlatformStatus[];
   stats: DashboardStats;
   settings: AppSettings;
@@ -172,6 +174,7 @@ export interface NexusAPI {
   installUpdate(info: UpdateInfo): Promise<UpdateInstallResult>;
   onUpdateEvent(listener: (event: UpdateProgress) => void): () => void;
   toggleFavorite(gameId: number): Promise<void>;
+  setGameHidden(gameId: number, hidden: boolean): Promise<void>;
   getCover(gameId: number): Promise<string | null>;
   launchGame(gameId: number): Promise<LaunchResult>;
   isGameRunning(gameId: number): Promise<boolean>;

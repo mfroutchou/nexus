@@ -258,6 +258,9 @@ button:disabled { cursor: not-allowed; opacity: .5; }
 }
 .favorite-btn:hover { color: #f9a8d4; }
 .favorite-btn.is-favorite { color: #f472b6; }
+.cover-actions { display: flex; gap: 6px; }
+.favorite-btn.hide-btn:hover { color: #fca5a5; }
+.btn-sm { padding: 5px 10px; font-size: 11px; }
 .running-tag {
   position: absolute; bottom: 9px; left: 9px; display: inline-flex; align-items: center; gap: 6px;
   background: rgba(8,8,14,.82); border-radius: 6px; padding: 4px 8px; font-size: 10px; color: var(--green);

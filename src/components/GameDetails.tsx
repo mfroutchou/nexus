@@ -8,11 +8,12 @@ interface GameDetailsProps {
   cover?: string;
   onClose: () => void;
   onToggleFavorite: () => void;
+  onHide: () => void;
   onLaunch: () => void;
   onReveal: () => void;
 }
 
-export function GameDetails({ game, cover, onClose, onToggleFavorite, onLaunch, onReveal }: GameDetailsProps) {
+export function GameDetails({ game, cover, onClose, onToggleFavorite, onHide, onLaunch, onReveal }: GameDetailsProps) {
   const [running, setRunning] = useState(false);
   const initials = game.name
     .split(/\s+/)
@@ -88,6 +89,10 @@ export function GameDetails({ game, cover, onClose, onToggleFavorite, onLaunch, 
                 Ouvrir le dossier
               </button>
             ) : null}
+            <button type="button" className="btn btn-ghost btn-lg" onClick={onHide} title="Masquer cette entrée (pas un jeu)">
+              <Icon name="close" size={17} />
+              Masquer
+            </button>
           </div>
 
           <div className="details-section">

@@ -54,6 +54,7 @@ interface GameRow {
   size_bytes: number;
   is_installed: number;
   is_favorite: number;
+  is_hidden: number;
   playtime_minutes: number;
   last_played: number | null;
   categories: string;
@@ -81,6 +82,7 @@ function toGame(row: GameRow): Game {
     sizeBytes: row.size_bytes,
     isInstalled: Boolean(row.is_installed),
     isFavorite: Boolean(row.is_favorite),
+    isHidden: Boolean(row.is_hidden),
     playtimeMinutes: row.playtime_minutes,
     lastPlayed: row.last_played,
     categories,
@@ -140,10 +142,24 @@ export class NexusDatabase {
         errors TEXT NOT NULL DEFAULT '[]'
       );
     `);
+
+    const columns = this.db.prepare('PRAGMA table_info(games)').all() as Array<{ name: string }>;
+    if (!columns.some((column) => column.name === 'is_hidden')) {
+      this.db.exec('ALTER TABLE games ADD COLUMN is_hidden INTEGER NOT NULL DEFAULT 0');
+    }
   }
 
   getGames(): Game[] {
-    const rows = this.db.prepare('SELECT * FROM games ORDER BY name COLLATE NOCASE ASC').all() as GameRow[];
+    const rows = this.db
+      .prepare('SELECT * FROM games WHERE is_hidden = 0 ORDER BY name COLLATE NOCASE ASC')
+      .all() as GameRow[];
+    return rows.map(toGame);
+  }
+
+  getHiddenGames(): Game[] {
+    const rows = this.db
+      .prepare('SELECT * FROM games WHERE is_hidden = 1 ORDER BY name COLLATE NOCASE ASC')
+      .all() as GameRow[];
     return rows.map(toGame);
   }
 
@@ -240,6 +256,14 @@ export class NexusDatabase {
     this.db.prepare('UPDATE games SET is_favorite = 1 - is_favorite WHERE id = ?').run(gameId);
   }
 
+  setGameHidden(gameId: number, hidden: boolean): void {
+    this.db.prepare('UPDATE games SET is_hidden = ?, is_favorite = CASE WHEN ? = 1 THEN 0 ELSE is_favorite END WHERE id = ?').run(
+      hidden ? 1 : 0,
+      hidden ? 1 : 0,
+      gameId,
+    );
+  }
+
   computeStats(): DashboardStats {
     const row = this.db
       .prepare(
@@ -248,7 +272,7 @@ export class NexusDatabase {
                 COALESCE(SUM(is_favorite), 0) AS favorites,
                 COALESCE(SUM(size_bytes), 0) AS size,
                 COALESCE(SUM(playtime_minutes), 0) AS playtime
-         FROM games`,
+         FROM games WHERE is_hidden = 0`,
       )
       .get() as { total: number; installed: number; favorites: number; size: number; playtime: number };
     return {

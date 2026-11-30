@@ -11,11 +11,12 @@ interface DashboardProps {
   runningIds: Set<number>;
   onSelect: (game: Game) => void;
   onToggleFavorite: (game: Game) => void;
+  onHide: (game: Game) => void;
   onNavigate: (view: ViewId) => void;
   onSync: () => void;
 }
 
-export function Dashboard({ data, covers, runningIds, onSelect, onToggleFavorite, onNavigate, onSync }: DashboardProps) {
+export function Dashboard({ data, covers, runningIds, onSelect, onToggleFavorite, onHide, onNavigate, onSync }: DashboardProps) {
   const favorites = data.games.filter((game) => game.isFavorite).slice(0, 6);
   const recent = [...data.games].sort((a, b) => b.addedAt - a.addedAt).slice(0, 8);
   const activePlatforms = data.platforms.filter((platform) => platform.status === 'active');
@@ -79,6 +80,7 @@ export function Dashboard({ data, covers, runningIds, onSelect, onToggleFavorite
               runningIds={runningIds}
               onSelect={onSelect}
               onToggleFavorite={onToggleFavorite}
+              onHide={onHide}
               onSeeAll={() => onNavigate('favorites')}
             />
           ) : null}
@@ -90,6 +92,7 @@ export function Dashboard({ data, covers, runningIds, onSelect, onToggleFavorite
             runningIds={runningIds}
             onSelect={onSelect}
             onToggleFavorite={onToggleFavorite}
+            onHide={onHide}
             onSeeAll={() => onNavigate('library')}
           />
         </>
@@ -106,10 +109,11 @@ interface GameSectionProps {
   runningIds: Set<number>;
   onSelect: (game: Game) => void;
   onToggleFavorite: (game: Game) => void;
+  onHide: (game: Game) => void;
   onSeeAll: () => void;
 }
 
-function GameSection({ title, subtitle, games, covers, runningIds, onSelect, onToggleFavorite, onSeeAll }: GameSectionProps) {
+function GameSection({ title, subtitle, games, covers, runningIds, onSelect, onToggleFavorite, onHide, onSeeAll }: GameSectionProps) {
   return (
     <section className="game-section">
       <div className="section-heading">
@@ -128,6 +132,7 @@ function GameSection({ title, subtitle, games, covers, runningIds, onSelect, onT
             running={runningIds.has(game.id)}
             onSelect={() => onSelect(game)}
             onToggleFavorite={() => onToggleFavorite(game)}
+            onHide={() => onHide(game)}
           />
         ))}
       </div>

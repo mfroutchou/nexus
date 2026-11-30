@@ -1,11 +1,12 @@
 import { useEffect, useState } from 'react';
-import type { AccountConnectResult, AppSettings, EpicConnectInput, EpicConnectResult, SettingsPatch, UpdateInfo, UpdateInstallResult, UpdateProgress, XboxConnectInput } from '../../shared/types';
+import type { AccountConnectResult, AppSettings, EpicConnectInput, EpicConnectResult, Game, SettingsPatch, UpdateInfo, UpdateInstallResult, UpdateProgress, XboxConnectInput } from '../../shared/types';
 import { Icon } from '../components/Icon';
 
 interface SettingsPageProps {
   settings: AppSettings;
   steamPathDetected: string | null;
   appVersion: string;
+  hiddenGames: Game[];
   onSave: (patch: SettingsPatch) => Promise<void>;
   onSync: () => void;
   onOpenExternal: (url: string) => void;
@@ -18,6 +19,7 @@ interface SettingsPageProps {
   onCheckUpdate: () => Promise<UpdateInfo>;
   onInstallUpdate: (info: UpdateInfo) => Promise<UpdateInstallResult>;
   onUpdateEvent: (listener: (event: UpdateProgress) => void) => () => void;
+  onRestoreGame: (game: Game) => Promise<void>;
 }
 
 const PLATFORM_CHOICES = ['steam', 'epic', 'ubisoft', 'rockstar', 'ea', 'battlenet', 'gog', 'xbox'] as const;
@@ -26,6 +28,7 @@ export function SettingsPage({
   settings,
   steamPathDetected,
   appVersion,
+  hiddenGames,
   onSave,
   onSync,
   onOpenExternal,
@@ -38,6 +41,7 @@ export function SettingsPage({
   onCheckUpdate,
   onInstallUpdate,
   onUpdateEvent,
+  onRestoreGame,
 }: SettingsPageProps) {
   const [form, setForm] = useState<AppSettings>(settings);
   const [saving, setSaving] = useState(false);
@@ -461,6 +465,33 @@ export function SettingsPage({
               <Icon name="plus" size={16} /> Ajouter
             </button>
           </div>
+        </div>
+      </section>
+
+      <section className="settings-section panel">
+        <div className="settings-section-head">
+          <span className="settings-icon tone-cyan"><Icon name="close" size={20} /></span>
+          <div><h3>Entrées masquées</h3><p>Les éléments qui n’étaient pas des jeux peuvent être restaurés ici.</p></div>
+        </div>
+        <div className="custom-folder-list">
+          {hiddenGames.length === 0 ? (
+            <p className="field-hint">Aucune entrée masquée.</p>
+          ) : (
+            hiddenGames.map((game) => (
+              <div className="custom-folder-row" key={game.id}>
+                <Icon name="gamepad" size={16} />
+                <span className="path">{game.name}</span>
+                <span className="custom-platform">{game.platform}</span>
+                <button
+                  type="button"
+                  className="btn btn-ghost btn-sm"
+                  onClick={() => void onRestoreGame(game)}
+                >
+                  Restaurer
+                </button>
+              </div>
+            ))
+          )}
         </div>
       </section>
 

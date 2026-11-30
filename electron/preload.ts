@@ -15,6 +15,7 @@ const api: NexusAPI = {
   checkUpdate: () => ipcRenderer.invoke('nexus:check-update'),
   installUpdate: (info) => ipcRenderer.invoke('nexus:install-update', info),
   toggleFavorite: (gameId) => ipcRenderer.invoke('nexus:toggle-favorite', gameId),
+  setGameHidden: (gameId, hidden) => ipcRenderer.invoke('nexus:set-game-hidden', gameId, hidden),
   getCover: (gameId) => ipcRenderer.invoke('nexus:get-cover', gameId),
   launchGame: (gameId) => ipcRenderer.invoke('nexus:launch', gameId),
   isGameRunning: (gameId) => ipcRenderer.invoke('nexus:is-running', gameId),

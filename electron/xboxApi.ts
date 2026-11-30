@@ -1,5 +1,6 @@
 /** Bibliothèque Xbox (titres du compte), via les jetons Xbox Live obtenus par OAuth Microsoft. */
 import type { GameUpsert } from './database';
+import { isLikelyGameName } from './gameFilter';
 
 const USER_AUTH_URL = 'https://user.auth.xboxlive.com/user/authenticate';
 const XSTS_URL = 'https://xsts.auth.xboxlive.com/xsts/authorize';
@@ -141,6 +142,7 @@ export function parseXboxTitles(payload: unknown): XboxGame[] {
     const title = item as XboxTitle;
     // On écarte explicitement les applications, DLC, bundles et titres masqués.
     if (!title.name || String(title.type || '').toLowerCase() !== 'game') continue;
+    if (!isLikelyGameName(title.name)) continue;
     if (SYSTEM_TITLE.test(title.name.trim())) continue;
     if (title.isBundle || title.titleHistory?.visible === false) continue;
     const catalogId = title.windowsPhoneProductId || title.bingId || undefined;

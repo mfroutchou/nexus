@@ -8,9 +8,10 @@ interface GameCardProps {
   running?: boolean;
   onSelect: () => void;
   onToggleFavorite: () => void;
+  onHide: () => void;
 }
 
-export function GameCard({ game, cover, running, onSelect, onToggleFavorite }: GameCardProps) {
+export function GameCard({ game, cover, running, onSelect, onToggleFavorite, onHide }: GameCardProps) {
   const initials = game.name
     .split(/\s+/)
     .slice(0, 2)
@@ -28,17 +29,30 @@ export function GameCard({ game, cover, running, onSelect, onToggleFavorite }: G
         )}
         <div className="cover-overlay">
           <span className="platform-tag">{platformLabel(game.platform)}</span>
-          <button
-            type="button"
-            className={`favorite-btn ${game.isFavorite ? 'is-favorite' : ''}`}
-            title={game.isFavorite ? 'Retirer des favoris' : 'Ajouter aux favoris'}
-            onClick={(event) => {
-              event.stopPropagation();
-              onToggleFavorite();
-            }}
-          >
-            <Icon name="heart" size={17} filled={game.isFavorite} />
-          </button>
+          <div className="cover-actions">
+            <button
+              type="button"
+              className={`favorite-btn ${game.isFavorite ? 'is-favorite' : ''}`}
+              title={game.isFavorite ? 'Retirer des favoris' : 'Ajouter aux favoris'}
+              onClick={(event) => {
+                event.stopPropagation();
+                onToggleFavorite();
+              }}
+            >
+              <Icon name="heart" size={17} filled={game.isFavorite} />
+            </button>
+            <button
+              type="button"
+              className="favorite-btn hide-btn"
+              title="Masquer cette entrée (pas un jeu)"
+              onClick={(event) => {
+                event.stopPropagation();
+                onHide();
+              }}
+            >
+              <Icon name="close" size={16} />
+            </button>
+          </div>
         </div>
         {running ? <span className="running-tag"><span className="status-dot pulse" /> En cours</span> : null}
       </div>

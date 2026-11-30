@@ -17,6 +17,7 @@ interface LibraryPageProps {
   emptyText: string;
   onSelect: (game: Game) => void;
   onToggleFavorite: (game: Game) => void;
+  onHide: (game: Game) => void;
   onSync: () => void;
   onNavigateSettings: () => void;
 }
@@ -33,6 +34,7 @@ export function LibraryPage({
   emptyText,
   onSelect,
   onToggleFavorite,
+  onHide,
   onSync,
   onNavigateSettings,
 }: LibraryPageProps) {
@@ -132,6 +134,7 @@ export function LibraryPage({
               running={runningIds.has(game.id)}
               onSelect={() => onSelect(game)}
               onToggleFavorite={() => onToggleFavorite(game)}
+              onHide={() => onHide(game)}
             />
           ))}
         </div>

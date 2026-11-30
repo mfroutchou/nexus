@@ -10,6 +10,7 @@ import os from 'node:os';
 import path from 'node:path';
 import type { PlatformId } from '../shared/types';
 import type { GameUpsert } from './database';
+import { isKnownMicrosoftGame, isLikelyGameName } from './gameFilter';
 
 interface RegistryBlock {
   key: string;
@@ -58,7 +59,7 @@ function blockToGame(
 ): GameUpsert | null {
   const name = block.values.displayname;
   const installPath = cleanRegistryPath(block.values.installlocation);
-  if (!name || !installPath) return null;
+  if (!name || !installPath || !isLikelyGameName(name)) return null;
   if (requirePathExists && !fs.existsSync(installPath)) return null;
   return {
     externalId: `reg-${stableId(block.key)}`,
@@ -114,6 +115,7 @@ export function scanGogGames(): GameUpsert[] {
     try {
       for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
         if (!entry.isDirectory()) continue;
+        if (!isLikelyGameName(entry.name)) continue;
         const installPath = path.join(dir, entry.name);
         if (!fs.existsSync(installPath)) continue;
         manifests.push({
@@ -147,7 +149,7 @@ export function parseEpicManifest(raw: string): GameUpsert | null {
   }
   const name = data.DisplayName || data.AppName;
   const location = typeof data.InstallLocation === 'object' ? data.InstallLocation?.path : data.InstallLocation;
-  if (!name || !location) return null;
+  if (!name || !location || !isLikelyGameName(name)) return null;
   return {
     externalId: `epic-${data.AppName || stableId(name)}`,
     platform: 'epic',
@@ -207,6 +209,7 @@ export function scanFolderGames(
     try {
       for (const entry of fs.readdirSync(folder, { withFileTypes: true })) {
         if (!entry.isDirectory() || excluded.has(entry.name.toLowerCase())) continue;
+        if (!isLikelyGameName(entry.name)) continue;
         const installPath = path.join(folder, entry.name);
         if (!hasExecutable(installPath)) continue;
         games.push({
@@ -224,13 +227,17 @@ export function scanFolderGames(
   return dedupe(games);
 }
 
+const INSTALLER_EXE = /^(setup|install|uninstall|unins\d*|update|redist|vcredist|dxsetup|directx|autorun|readme)/i;
+
 function hasExecutable(dir: string): boolean {
   try {
     const entries = fs.readdirSync(dir, { withFileTypes: true });
     return entries.some((entry) => {
       if (entry.isDirectory() && entry.name.toLowerCase().endsWith('.app')) return true;
       if (!entry.isFile()) return false;
-      if (process.platform === 'win32') return entry.name.toLowerCase().endsWith('.exe');
+      if (process.platform === 'win32') {
+        return entry.name.toLowerCase().endsWith('.exe') && !INSTALLER_EXE.test(entry.name);
+      }
       try {
         return (fs.statSync(path.join(dir, entry.name)).mode & 0o111) !== 0;
       } catch {
@@ -291,12 +298,9 @@ interface AppxPackage {
   Publisher?: string;
 }
 
-/** Vrais jeux publiés par Microsoft : on ne les confond pas avec les composants système. */
-const MICROSOFT_GAME = /^microsoft\.(minecraft|forza|halo|gears|flightsimulator|zootycoon|ageofempires|solitairecollection|asphalt|lego|disney|warhammer)/i;
 const SYSTEM_PREFIX = /^(microsoft\.|microsoftwindows\.|windows\.)/i;
 const SYSTEM_APPS_PATH = /[\\/]Windows[\\/]SystemApps(?:[\\/]|$)/i;
 const SYSTEM_HINT = /(xbox|gaming|gamebar|gameoverlay|store|appinstaller|edge|webview|vclibs|net\.native|ui\.xaml|shell|startmenu|search|cortana|phone|framework|runtime|engagement|identity|accounts|credentials|payments|broker|device|drivetest|maps|weather|news|finance|sports|skype|office|onedrive|calculator|paint|photos|media|hevc|av1|aac|defender|certificates)/i;
-const NON_GAME_APP = /(spotify|netflix|adobe|telegram|whatsapp|facebook|instagram|tiktok|youtube|amazon|ebay|paypal|twitch|discord|zoom|slack|dropbox)/i;
 
 /** Filtre les paquets Appx système pour ne garder que les jeux probables. */
 export function parseAppxPackages(raw: string, requirePathExists = true): GameUpsert[] {
@@ -316,8 +320,9 @@ export function parseAppxPackages(raw: string, requirePathExists = true): GameUp
     if (SYSTEM_APPS_PATH.test(installPath)) continue;
     if (item.IsFramework || item.IsResourcePackage) continue;
     const lowerName = name.toLowerCase();
-    if (NON_GAME_APP.test(lowerName)) continue;
-    if (!MICROSOFT_GAME.test(lowerName) && (SYSTEM_PREFIX.test(lowerName) || SYSTEM_HINT.test(lowerName))) continue;
+    const microsoftGame = isKnownMicrosoftGame(lowerName);
+    if (!microsoftGame && !isLikelyGameName(lowerName)) continue;
+    if (!microsoftGame && (SYSTEM_PREFIX.test(lowerName) || SYSTEM_HINT.test(lowerName))) continue;
     if (requirePathExists && !fs.existsSync(installPath)) continue;
     const shortName = name.split('.').pop() ?? name;
     games.push({

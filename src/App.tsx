@@ -129,6 +129,19 @@ export default function App() {
     setSelected((current) => (current?.id === game.id ? { ...current, isFavorite: !current.isFavorite } : current));
   }, [refresh]);
 
+  const handleHide = useCallback(async (game: Game) => {
+    await window.nexus.setGameHidden(game.id, true);
+    await refresh();
+    setSelected(null);
+    notify(`« ${game.name} » masqué. Restaurable dans Paramètres.`, 'success');
+  }, [refresh, notify]);
+
+  const handleRestore = useCallback(async (game: Game) => {
+    await window.nexus.setGameHidden(game.id, false);
+    await refresh();
+    notify(`« ${game.name} » restauré dans la bibliothèque.`, 'success');
+  }, [refresh, notify]);
+
   const handleLaunch = useCallback(async (game: Game) => {
     const result = await window.nexus.launchGame(game.id);
     notify(result.message, result.ok ? 'success' : 'error');
@@ -206,6 +219,7 @@ export default function App() {
               runningIds={runningIds}
               onSelect={setSelected}
               onToggleFavorite={(game) => void handleToggleFavorite(game)}
+              onHide={(game) => void handleHide(game)}
               onNavigate={setView}
               onSync={() => void handleSync()}
             />
@@ -223,6 +237,7 @@ export default function App() {
               emptyText={searched ? 'Essayez un autre nom de jeu.' : emptyText}
               onSelect={setSelected}
               onToggleFavorite={(game) => void handleToggleFavorite(game)}
+              onHide={(game) => void handleHide(game)}
               onSync={() => void handleSync()}
               onNavigateSettings={() => setView('settings')}
             />
@@ -235,6 +250,7 @@ export default function App() {
               settings={data.settings}
               steamPathDetected={data.steamPathDetected}
               appVersion={data.appVersion}
+              hiddenGames={data.hiddenGames}
               onSave={handleSaveSettings}
               onSync={() => void handleSync()}
               onOpenExternal={(url) => void window.nexus.openExternal(url)}
@@ -265,6 +281,7 @@ export default function App() {
               onCheckUpdate={async () => window.nexus.checkUpdate()}
               onInstallUpdate={async (info) => window.nexus.installUpdate(info)}
               onUpdateEvent={(listener) => window.nexus.onUpdateEvent(listener)}
+              onRestoreGame={(game) => handleRestore(game)}
             />
           ) : null}
         </div>
@@ -276,6 +293,7 @@ export default function App() {
           cover={covers[selected.id]}
           onClose={() => setSelected(null)}
           onToggleFavorite={() => void handleToggleFavorite(selected)}
+          onHide={() => void handleHide(selected)}
           onLaunch={() => void handleLaunch(selected)}
           onReveal={() => void window.nexus.revealGame(selected.id)}
         />

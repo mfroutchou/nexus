@@ -27,11 +27,11 @@ La dernière version est disponible sur la [page des releases](https://github.co
 
 | Système | Fichier |
 | --- | --- |
-| Windows (installateur) | [NEXUS-1.6.3-win32-x64.exe](https://github.com/mfroutchou/nexus/releases/download/v1.6.3/NEXUS-1.6.3-win32-x64.exe) |
-| Windows (portable) | [NEXUS-Portable-1.6.3-x64.exe](https://github.com/mfroutchou/nexus/releases/download/v1.6.3/NEXUS-Portable-1.6.3-x64.exe) |
-| Linux (AppImage) | [NEXUS-1.6.3-linux-x86_64.AppImage](https://github.com/mfroutchou/nexus/releases/download/v1.6.3/NEXUS-1.6.3-linux-x86_64.AppImage) |
-| Linux (.deb) | [NEXUS-1.6.3-linux-amd64.deb](https://github.com/mfroutchou/nexus/releases/download/v1.6.3/NEXUS-1.6.3-linux-amd64.deb) |
-| macOS (.dmg) | [NEXUS-1.6.3-darwin-arm64.dmg](https://github.com/mfroutchou/nexus/releases/download/v1.6.3/NEXUS-1.6.3-darwin-arm64.dmg) |
+| Windows (installateur) | [NEXUS-1.6.4-win32-x64.exe](https://github.com/mfroutchou/nexus/releases/download/v1.6.4/NEXUS-1.6.4-win32-x64.exe) |
+| Windows (portable) | [NEXUS-Portable-1.6.4-x64.exe](https://github.com/mfroutchou/nexus/releases/download/v1.6.4/NEXUS-Portable-1.6.4-x64.exe) |
+| Linux (AppImage) | [NEXUS-1.6.4-linux-x86_64.AppImage](https://github.com/mfroutchou/nexus/releases/download/v1.6.4/NEXUS-1.6.4-linux-x86_64.AppImage) |
+| Linux (.deb) | [NEXUS-1.6.4-linux-amd64.deb](https://github.com/mfroutchou/nexus/releases/download/v1.6.4/NEXUS-1.6.4-linux-amd64.deb) |
+| macOS (.dmg) | [NEXUS-1.6.4-darwin-arm64.dmg](https://github.com/mfroutchou/nexus/releases/download/v1.6.4/NEXUS-1.6.4-darwin-arm64.dmg) |
 
 ## Mises à jour
 
@@ -94,7 +94,7 @@ Cette intégration est **communautaire** : elle utilise un client Microsoft publ
 5. Dans NEXUS : **Paramètres → Xbox**, collez le Client ID puis cliquez sur **Se connecter avec Xbox**. Le navigateur Microsoft s'ouvre ; validez la connexion.
 6. Lancez une **synchronisation** : NEXUS récupère le XUID, appelle TitleHub et ajoute vos titres possédés.
 
-Seuls les titres de type **Game** sont conservés : applications, bundles et entrées masquées sont ignorés et les anciennes entrées obsolètes sont supprimées à la synchronisation. Les jaquettes sont prises dans TitleHub (`BoxArt`, `Poster`, `Logo`, `displayImage`) puis, si besoin, dans le catalogue Microsoft. Le jeton de rafraîchissement est chiffré via `safeStorage`. Les paquets Appx installés restent détectés localement même sans connexion ; les composants système/framework et tout ce qui est installé dans `C:\Windows\SystemApps` (`Xbox`, `Gaming Services`, `UI.Xaml`, `VCLibs`, calculatrice, etc.) sont exclus, tandis que les vrais jeux Microsoft (Minecraft, Forza, Halo, Gears…) sont conservés.
+Seuls les titres de type **Game** sont conservés : applications, bundles et entrées masquées sont ignorés et les anciennes entrées obsolètes sont supprimées à la synchronisation. Les jaquettes sont prises dans TitleHub (`BoxArt`, `Poster`, `Logo`, `displayImage`) puis, si besoin, dans le catalogue Microsoft. Le jeton de rafraîchissement est chiffré via `safeStorage`. Les paquets Appx installés restent détectés localement même sans connexion ; les composants système/framework et tout ce qui est installé dans `C:\Windows\SystemApps` (`Xbox`, `Gaming Services`, `UI.Xaml`, `VCLibs`, calculatrice, etc.) sont exclus, tandis que les vrais jeux Microsoft (Minecraft, Forza, Halo, Gears…) sont conservés. Le filtre s'applique aussi aux launchers, utilitaires, navigateurs et applications connus (registre, manifests Epic, dossiers personnalisés). Si une entrée passe encore, le bouton **Masquer** sur la carte ou dans la fiche la retire définitivement ; elle peut être restaurée depuis **Paramètres → Entrées masquées**.
 
 ## Limites des autres plateformes
 
