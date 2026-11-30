@@ -75,6 +75,9 @@ export interface AppSettings {
   epicRefreshToken: string;
   epicConnected: boolean;
   epicAccountId: string;
+  gogRefreshToken: string;
+  gogConnected: boolean;
+  gogUserId: string;
   syncIntervalMinutes: number;
   autoSyncOnStart: boolean;
   downloadCovers: boolean;
@@ -89,6 +92,12 @@ export interface EpicConnectInput {
 }
 
 export interface EpicConnectResult {
+  ok: boolean;
+  message: string;
+  accountId: string | null;
+}
+
+export interface AccountConnectResult {
   ok: boolean;
   message: string;
   accountId: string | null;
@@ -123,6 +132,8 @@ export interface NexusAPI {
   updateSettings(patch: SettingsPatch): Promise<BootstrapData>;
   epicConnect(input: EpicConnectInput): Promise<EpicConnectResult>;
   epicDisconnect(): Promise<BootstrapData>;
+  gogConnect(): Promise<AccountConnectResult>;
+  gogDisconnect(): Promise<BootstrapData>;
   toggleFavorite(gameId: number): Promise<void>;
   getCover(gameId: number): Promise<string | null>;
   launchGame(gameId: number): Promise<LaunchResult>;

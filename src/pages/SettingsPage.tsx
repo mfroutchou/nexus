@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import type { AppSettings, EpicConnectInput, EpicConnectResult, SettingsPatch } from '../../shared/types';
+import type { AccountConnectResult, AppSettings, EpicConnectInput, EpicConnectResult, SettingsPatch } from '../../shared/types';
 import { Icon } from '../components/Icon';
 
 interface SettingsPageProps {
@@ -11,6 +11,8 @@ interface SettingsPageProps {
   onOpenExternal: (url: string) => void;
   onEpicConnect: (input: EpicConnectInput) => Promise<EpicConnectResult>;
   onEpicDisconnect: () => Promise<void>;
+  onGogConnect: () => Promise<AccountConnectResult>;
+  onGogDisconnect: () => Promise<void>;
 }
 
 const PLATFORM_CHOICES = ['steam', 'epic', 'ubisoft', 'rockstar', 'ea', 'battlenet', 'gog', 'xbox'] as const;
@@ -24,11 +26,15 @@ export function SettingsPage({
   onOpenExternal,
   onEpicConnect,
   onEpicDisconnect,
+  onGogConnect,
+  onGogDisconnect,
 }: SettingsPageProps) {
   const [form, setForm] = useState<AppSettings>(settings);
   const [saving, setSaving] = useState(false);
   const [epicBusy, setEpicBusy] = useState(false);
   const [epicMessage, setEpicMessage] = useState<{ text: string; ok: boolean } | null>(null);
+  const [gogBusy, setGogBusy] = useState(false);
+  const [gogMessage, setGogMessage] = useState<{ text: string; ok: boolean } | null>(null);
   const [newFolderPath, setNewFolderPath] = useState('');
   const [newFolderPlatform, setNewFolderPlatform] = useState<(typeof PLATFORM_CHOICES)[number]>('rockstar');
 
@@ -82,6 +88,29 @@ export function SettingsPage({
       setEpicMessage({ text: 'Compte Epic déconnecté.', ok: true });
     } finally {
       setEpicBusy(false);
+    }
+  };
+
+  const connectGog = async () => {
+    setGogBusy(true);
+    setGogMessage(null);
+    try {
+      const result = await onGogConnect();
+      setGogMessage({ text: result.message, ok: result.ok });
+    } catch (error) {
+      setGogMessage({ text: error instanceof Error ? error.message : 'Connexion GOG impossible.', ok: false });
+    } finally {
+      setGogBusy(false);
+    }
+  };
+
+  const disconnectGog = async () => {
+    setGogBusy(true);
+    try {
+      await onGogDisconnect();
+      setGogMessage({ text: 'Compte GOG déconnecté.', ok: true });
+    } finally {
+      setGogBusy(false);
     }
   };
 
@@ -199,6 +228,31 @@ export function SettingsPage({
             </button>
             {settings.epicConnected ? (
               <button type="button" className="btn btn-ghost" disabled={epicBusy} onClick={() => void disconnectEpic()}>Déconnecter</button>
+            ) : null}
+          </div>
+        </div>
+      </section>
+
+      <section className="settings-section panel">
+        <div className="settings-section-head">
+          <span className="settings-icon tone-cyan"><Icon name="gamepad" size={20} /></span>
+          <div>
+            <h3>GOG Galaxy <small className={`connection-badge ${settings.gogConnected ? 'online' : ''}`}>{settings.gogConnected ? 'Connecté' : 'Non connecté'}</small></h3>
+            <p>Pour récupérer aussi vos jeux GOG possédés mais non installés.</p>
+          </div>
+        </div>
+        <div className="settings-fields">
+          <div className="field-hint">
+            Une fenêtre de connexion GOG s'ouvre ; NEXUS ne demande <strong>aucun mot de passe</strong> et utilise le client Galaxy public.
+            {settings.gogUserId ? <><br />Compte connecté : <code>{settings.gogUserId}</code></> : null}
+          </div>
+          {gogMessage ? <p className={`settings-notice ${gogMessage.ok ? 'success' : 'error'}`}>{gogMessage.text}</p> : null}
+          <div className="field-inline">
+            <button type="button" className="btn btn-ghost" disabled={gogBusy} onClick={() => void connectGog()}>
+              <Icon name="gamepad" size={16} /> {gogBusy ? 'Connexion…' : settings.gogConnected ? 'Reconnecter GOG' : 'Se connecter avec GOG'}
+            </button>
+            {settings.gogConnected ? (
+              <button type="button" className="btn btn-ghost" disabled={gogBusy} onClick={() => void disconnectGog()}>Déconnecter</button>
             ) : null}
           </div>
         </div>

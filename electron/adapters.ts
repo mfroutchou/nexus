@@ -54,7 +54,7 @@ export function createSteamAdapter(steamPathOverride: string): PlatformAdapter {
 }
 
 /** Déclaration des futures intégrations : il suffit d'implémenter `scan`. */
-export function registerDefaultAdapters(steamPathOverride: string, epicConnected = false): void {
+export function registerDefaultAdapters(steamPathOverride: string, epicConnected = false, gogConnected = false): void {
   registerAdapter(createSteamAdapter(steamPathOverride));
   const planned: Array<Omit<PlatformAdapter, 'scan'>> = [
     {
@@ -71,7 +71,14 @@ export function registerDefaultAdapters(steamPathOverride: string, epicConnected
     { id: 'rockstar', name: 'Rockstar Games Launcher', detail: 'Détection locale (registre et dossiers Windows)', status: 'available', supportsLocalScan: true, supportsApi: false },
     { id: 'ea', name: 'EA App', detail: 'Détection locale via le registre Windows', status: 'available', supportsLocalScan: true, supportsApi: false },
     { id: 'battlenet', name: 'Battle.net', detail: 'Détection locale via le registre Windows', status: 'available', supportsLocalScan: true, supportsApi: false },
-    { id: 'gog', name: 'GOG Galaxy', detail: 'Détection locale (registre et dossiers Galaxy)', status: 'available', supportsLocalScan: true, supportsApi: true },
+    {
+      id: 'gog',
+      name: 'GOG Galaxy',
+      detail: gogConnected ? 'Détection locale + bibliothèque GOG en ligne' : 'Détection locale (connexion GOG optionnelle)',
+      status: gogConnected ? 'active' : 'available',
+      supportsLocalScan: true,
+      supportsApi: true,
+    },
     { id: 'xbox', name: 'Xbox / Microsoft Store', detail: 'Détection locale des paquets Appx (Windows)', status: 'available', supportsLocalScan: true, supportsApi: false },
   ];
   for (const adapter of planned) registerAdapter(adapter);

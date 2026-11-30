@@ -6,6 +6,8 @@ import { downloadCovers, readCoverDataUrl } from './covers';
 import { NexusDatabase, type GameUpsert } from './database';
 import { fetchEpicLibrary } from './epicApi';
 import { authorizeWithBrowser, refreshEpicAccessToken } from './epicOAuth';
+import { fetchGogLibrary } from './gogApi';
+import { authorizeGogWithBrowser, exchangeGogCode, refreshGogToken } from './gogOAuth';
 import { isGameRunning, launchGame, revealGame } from './launcher';
 import { scanLocalPlatforms } from './localPlatforms';
 import { decryptSecret, encryptSecret } from './secureStore';
@@ -14,6 +16,7 @@ import { fetchOwnedGames } from './steamApi';
 import type {
   AppSettings,
   BootstrapData,
+  AccountConnectResult,
   EpicConnectInput,
   EpicConnectResult,
   LaunchResult,
@@ -37,7 +40,7 @@ function emit(event: SyncEvent): void {
 
 function currentSettings(): AppSettings {
   const settings = db.getSettings();
-  registerDefaultAdapters(settings.steamPath, settings.epicConnected);
+  registerDefaultAdapters(settings.steamPath, settings.epicConnected, settings.gogConnected);
   return settings;
 }
 
@@ -79,6 +82,17 @@ async function syncEpicOnline(settings: AppSettings): Promise<GameUpsert[]> {
   return fetchEpicLibrary(tokens.accessToken);
 }
 
+async function syncGogOnline(settings: AppSettings): Promise<GameUpsert[]> {
+  const refreshToken = decryptSecret(settings.gogRefreshToken);
+  if (!settings.gogConnected || !refreshToken) return [];
+  emit({ type: 'progress', message: 'Récupération de la bibliothèque GOG en ligne…' });
+  const tokens = await refreshGogToken(refreshToken);
+  const nextRefreshToken = tokens.refreshToken || refreshToken;
+  if (nextRefreshToken !== refreshToken) db.setSetting('gogRefreshToken', encryptSecret(nextRefreshToken));
+  if (tokens.userId && tokens.userId !== settings.gogUserId) db.setSetting('gogUserId', tokens.userId);
+  return fetchGogLibrary(tokens.accessToken);
+}
+
 function bootstrap(): BootstrapData {
   const settings = currentSettings();
   const games = db.getGames();
@@ -103,6 +117,7 @@ function bootstrap(): BootstrapData {
       steamApiKey: maskedKey(settings),
       epicClientSecret: maskedSecret(settings.epicClientSecret),
       epicRefreshToken: '',
+      gogRefreshToken: '',
     },
     sync: {
       running: syncing,
@@ -125,7 +140,7 @@ async function performSync(): Promise<SyncResult> {
 
   try {
     const settings = currentSettings();
-    registerDefaultAdapters(settings.steamPath, settings.epicConnected);
+    registerDefaultAdapters(settings.steamPath, settings.epicConnected, settings.gogConnected);
     const snapshots: GameUpsert[] = [];
 
     for (const adapter of getAdapters()) {
@@ -171,6 +186,13 @@ async function performSync(): Promise<SyncResult> {
         snapshots.push(...(await syncEpicOnline(settings)));
       } catch (error) {
         result.errors.push(`Epic en ligne : ${error instanceof Error ? error.message : String(error)}`);
+      }
+    }
+    if (settings.gogConnected) {
+      try {
+        snapshots.push(...(await syncGogOnline(settings)));
+      } catch (error) {
+        result.errors.push(`GOG en ligne : ${error instanceof Error ? error.message : String(error)}`);
       }
     }
 
@@ -287,7 +309,7 @@ function registerIpc(): void {
 
     const settings = db.getSettings();
     scheduleSync(settings.syncIntervalMinutes);
-    registerDefaultAdapters(settings.steamPath, settings.epicConnected);
+    registerDefaultAdapters(settings.steamPath, settings.epicConnected, settings.gogConnected);
     return bootstrap();
   });
 
@@ -315,7 +337,8 @@ function registerIpc(): void {
       db.setSetting('epicRefreshToken', encryptSecret(tokens.refreshToken));
       db.setSetting('epicConnected', true);
       db.setSetting('epicAccountId', tokens.accountId);
-      registerDefaultAdapters(db.getSettings().steamPath, true);
+      const updated = db.getSettings();
+      registerDefaultAdapters(updated.steamPath, true, updated.gogConnected);
       return {
         ok: true,
         message: 'Compte Epic connecté. Lancez une synchronisation pour charger vos jeux.',
@@ -330,7 +353,39 @@ function registerIpc(): void {
     db.setSetting('epicConnected', false);
     db.setSetting('epicRefreshToken', '');
     db.setSetting('epicAccountId', '');
-    registerDefaultAdapters(db.getSettings().steamPath, false);
+    const updated = db.getSettings();
+    registerDefaultAdapters(updated.steamPath, false, updated.gogConnected);
+    return bootstrap();
+  });
+
+  ipcMain.handle('nexus:gog-connect', async (): Promise<AccountConnectResult> => {
+    try {
+      const code = await authorizeGogWithBrowser();
+      const tokens = await exchangeGogCode(code);
+      if (!tokens.refreshToken) {
+        return { ok: false, message: 'GOG n’a pas renvoyé de jeton de rafraîchissement.', accountId: null };
+      }
+      db.setSetting('gogRefreshToken', encryptSecret(tokens.refreshToken));
+      db.setSetting('gogConnected', true);
+      db.setSetting('gogUserId', tokens.userId);
+      const updated = db.getSettings();
+      registerDefaultAdapters(updated.steamPath, updated.epicConnected, true);
+      return {
+        ok: true,
+        message: 'Compte GOG connecté. Lancez une synchronisation pour charger vos jeux.',
+        accountId: tokens.userId || null,
+      };
+    } catch (error) {
+      return { ok: false, message: error instanceof Error ? error.message : String(error), accountId: null };
+    }
+  });
+
+  ipcMain.handle('nexus:gog-disconnect', () => {
+    db.setSetting('gogConnected', false);
+    db.setSetting('gogRefreshToken', '');
+    db.setSetting('gogUserId', '');
+    const updated = db.getSettings();
+    registerDefaultAdapters(updated.steamPath, updated.epicConnected, false);
     return bootstrap();
   });
 

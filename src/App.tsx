@@ -246,6 +246,14 @@ export default function App() {
               onEpicDisconnect={async () => {
                 setData(await window.nexus.epicDisconnect());
               }}
+              onGogConnect={async () => {
+                const result = await window.nexus.gogConnect();
+                if (result.ok) await refresh();
+                return result;
+              }}
+              onGogDisconnect={async () => {
+                setData(await window.nexus.gogDisconnect());
+              }}
             />
           ) : null}
         </div>
