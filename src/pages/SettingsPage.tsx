@@ -246,7 +246,9 @@ export function SettingsPage({
     try {
       const info = await onCheckUpdate();
       setUpdateInfo(info);
-      if (!info.updateAvailable) setUpdateMessage({ text: `Vous avez la dernière version (${info.latestVersion}).`, ok: true });
+      if (!info.unavailableReason && !info.updateAvailable) {
+        setUpdateMessage({ text: `Vous avez la dernière version (${info.latestVersion}).`, ok: true });
+      }
     } catch (error) {
       setUpdateMessage({ text: error instanceof Error ? error.message : 'Vérification impossible.', ok: false });
     } finally {
@@ -660,15 +662,18 @@ export function SettingsPage({
         <div className="settings-section-head">
           <span className="settings-icon tone-green"><Icon name="sync" size={20} /></span>
           <div>
-            <h3>Mise à jour <small className={`connection-badge ${updateInfo?.updateAvailable ? 'online' : ''}`}>{updateInfo?.updateAvailable ? `v${updateInfo.latestVersion} disponible` : 'À jour'}</small></h3>
-            <p>Installer automatiquement la dernière version publiée sur GitHub.</p>
+            <h3>Mise à jour <small className={`connection-badge ${updateInfo?.updateAvailable ? 'online' : ''}`}>{updateInfo?.unavailableReason ? 'Privé' : updateInfo?.updateAvailable ? `v${updateInfo.latestVersion} disponible` : 'À jour'}</small></h3>
+            <p>{updateInfo?.unavailableReason ? 'Dépôt privé : installation manuelle depuis GitHub.' : 'Installer automatiquement la dernière version publiée sur GitHub.'}</p>
           </div>
         </div>
         <div className="settings-fields">
           <div className="field-hint">
             Version installée : <code>{appVersion}</code>
-            {updateInfo ? <> · Dernière version : <code>{updateInfo.latestVersion}</code></> : null}
-            <br />Sur Windows, le bouton télécharge l'installateur et remplace l'ancienne version après fermeture de NEXUS.
+            {updateInfo && !updateInfo.unavailableReason ? <> · Dernière version : <code>{updateInfo.latestVersion}</code></> : null}
+            <br />
+            {updateInfo?.unavailableReason
+              ? updateInfo.unavailableReason
+              : 'Sur Windows, le bouton télécharge l’installateur et remplace l’ancienne version après fermeture de NEXUS.'}
             {updateInfo?.notes ? <><br />Notes de la release : {updateInfo.notes.split('\n').slice(0, 3).join(' · ')}</> : null}
           </div>
           {updateMessage ? <p className={`settings-notice ${updateMessage.ok ? 'success' : 'error'}`}>{updateMessage.text}</p> : null}
@@ -684,17 +689,25 @@ export function SettingsPage({
             </div>
           ) : null}
           <div className="field-inline">
-            <button type="button" className="btn btn-ghost" disabled={checkingUpdate} onClick={() => void checkUpdate()}>
-              <Icon name="sync" size={16} /> {checkingUpdate ? 'Vérification…' : 'Vérifier les mises à jour'}
-            </button>
-            {updateInfo?.updateAvailable ? (
-              <button type="button" className="btn btn-primary" disabled={installingUpdate} onClick={() => void installUpdate()}>
-                <Icon name="download" size={16} /> {installingUpdate ? 'Mise à jour…' : 'Mettre à jour'}
+            {updateInfo?.unavailableReason ? (
+              <button type="button" className="btn btn-primary" onClick={() => onOpenExternal(updateInfo.releaseUrl)}>
+                <Icon name="external" size={16} /> Ouvrir les releases GitHub
               </button>
-            ) : null}
-            <button type="button" className="link-button" onClick={() => onOpenExternal('https://github.com/mfroutchou/nexus/releases/latest')}>
-              Voir la release
-            </button>
+            ) : (
+              <>
+                <button type="button" className="btn btn-ghost" disabled={checkingUpdate} onClick={() => void checkUpdate()}>
+                  <Icon name="sync" size={16} /> {checkingUpdate ? 'Vérification…' : 'Vérifier les mises à jour'}
+                </button>
+                {updateInfo?.updateAvailable ? (
+                  <button type="button" className="btn btn-primary" disabled={installingUpdate} onClick={() => void installUpdate()}>
+                    <Icon name="download" size={16} /> {installingUpdate ? 'Mise à jour…' : 'Mettre à jour'}
+                  </button>
+                ) : null}
+                <button type="button" className="link-button" onClick={() => onOpenExternal('https://github.com/mfroutchou/nexus/releases/latest')}>
+                  Voir la release
+                </button>
+              </>
+            )}
           </div>
         </div>
       </section>

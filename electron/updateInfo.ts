@@ -4,6 +4,15 @@ import type { UpdateInfo } from '../shared/types';
 const RELEASES_API = 'https://api.github.com/repos/mfroutchou/nexus/releases/latest';
 const RELEASES_PAGE = 'https://github.com/mfroutchou/nexus/releases/latest';
 
+/**
+ * Le dépôt est privé : l'API et les binaires GitHub exigent une authentification.
+ * On n'envoie donc aucune requête anonyme (elle renverrait 404) et on invite
+ * l'utilisateur à installer la nouvelle version depuis GitHub après connexion.
+ */
+const PRIVATE_REPOSITORY = true;
+const PRIVATE_REASON =
+  'Dépôt GitHub privé : la mise à jour automatique est désactivée. Télécharge la nouvelle version depuis la page des releases après t’être connecté à GitHub, puis installe-la manuellement.';
+
 export function compareVersions(left: string, right: string): number {
   const parts = (value: string) =>
     value
@@ -63,11 +72,27 @@ export function parseLatestRelease(payload: unknown, currentVersion: string, pla
 }
 
 export function fetchUpdateInfo(currentVersion: string, platform: string, arch: string): Promise<UpdateInfo> {
+  const current = currentVersion.replace(/^v/i, '');
+  if (PRIVATE_REPOSITORY) {
+    return Promise.resolve({
+      currentVersion: current,
+      latestVersion: current,
+      tagName: '',
+      publishedAt: null,
+      notes: '',
+      releaseUrl: RELEASES_PAGE,
+      assetName: null,
+      assetUrl: null,
+      canAutoInstall: false,
+      updateAvailable: false,
+      unavailableReason: PRIVATE_REASON,
+    });
+  }
   return fetch(RELEASES_API, {
     headers: { Accept: 'application/vnd.github+json', 'User-Agent': 'NEXUS/1.6 (Electron)' },
     signal: AbortSignal.timeout(15000),
   }).then(async (response) => {
     if (!response.ok) throw new Error(`GitHub API : HTTP ${response.status}`);
-    return parseLatestRelease(await response.json(), currentVersion, platform, arch);
+    return parseLatestRelease(await response.json(), current, platform, arch);
   });
 }

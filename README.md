@@ -1,5 +1,7 @@
 # NEXUS — Launcher gaming universel
 
+> 🔒 **Dépôt privé.** Les liens ci-dessous ne fonctionnent qu’avec un compte GitHub autorisé. La mise à jour automatique est désactivée : les nouvelles versions s’installent manuellement depuis la page des releases.
+
 [![Télécharger la dernière version](https://img.shields.io/badge/T%C3%A9l%C3%A9charger-derni%C3%A8re%20release-8b5cf6?style=for-the-badge&logo=github)](https://github.com/mfroutchou/nexus/releases/latest)
 
 **[👉 Voir la release et télécharger NEXUS](https://github.com/mfroutchou/nexus/releases/latest)**
@@ -16,31 +18,33 @@ NEXUS est une application de bureau (Electron + React + TypeScript) qui centrali
 - **Bibliothèques en ligne (optionnelles)** : SteamID64 + clé API Web → `GetOwnedGames` officiel ; connexion **Epic OAuth** (identifiants développeur), **GOG Galaxy** et **Xbox** (client Azure public + jetons Xbox Live) → bibliothèques complètes, installées ou non. Aucun mot de passe n'est demandé ; jetons et clés sont chiffrés via `safeStorage`.
 - **Launcher** : ouverture de `steam://rungameid/<appid>` ou lancement de l'exécutable local, indication des jeux en cours.
 - **Synchronisation** : au démarrage, manuelle et automatique (intervalle configurable), journal des synchronisations, gestion des erreurs.
-- **Mise à jour intégrée** : bouton dans les paramètres qui télécharge la dernière release GitHub et remplace l'ancienne installation Windows sans perdre vos données.
+- **Mise à jour manuelle** : vérification désactivée car le dépôt GitHub est privé ; NEXUS indique la version installée et ouvre la page des releases pour installer la nouvelle version après connexion à GitHub.
 - **Tableau de bord** : jeux possédés / installés / non installés, plateformes actives, espace disque et temps de jeu.
 - **Interface premium** : thème sombre graphite, accents violet / bleu / cyan, navigation complète (Accueil, Bibliothèque, Installés, Non installés, Plateformes, Favoris, Paramètres).
 - **Stockage local** : SQLite (`better-sqlite3`) dans le dossier de données de l'application, jaquettes mises en cache.
 
 ## Téléchargements
 
-La dernière version est disponible sur la [page des releases](https://github.com/mfroutchou/nexus/releases/latest).
+La dernière version est disponible sur la [page des releases](https://github.com/mfroutchou/nexus/releases/latest). **Connecte-toi d’abord à GitHub** : le dépôt et ses fichiers sont privés.
 
 | Système | Fichier |
 | --- | --- |
-| Windows (installateur) | [NEXUS-1.7.2-win32-x64.exe](https://github.com/mfroutchou/nexus/releases/download/v1.7.2/NEXUS-1.7.2-win32-x64.exe) |
-| Windows (portable) | [NEXUS-Portable-1.7.2-x64.exe](https://github.com/mfroutchou/nexus/releases/download/v1.7.2/NEXUS-Portable-1.7.2-x64.exe) |
-| Linux (AppImage) | [NEXUS-1.7.2-linux-x86_64.AppImage](https://github.com/mfroutchou/nexus/releases/download/v1.7.2/NEXUS-1.7.2-linux-x86_64.AppImage) |
-| Linux (.deb) | [NEXUS-1.7.2-linux-amd64.deb](https://github.com/mfroutchou/nexus/releases/download/v1.7.2/NEXUS-1.7.2-linux-amd64.deb) |
-| macOS (.dmg) | [NEXUS-1.7.2-darwin-arm64.dmg](https://github.com/mfroutchou/nexus/releases/download/v1.7.2/NEXUS-1.7.2-darwin-arm64.dmg) |
+| Windows (installateur) | [NEXUS-1.7.3-win32-x64.exe](https://github.com/mfroutchou/nexus/releases/download/v1.7.3/NEXUS-1.7.3-win32-x64.exe) |
+| Windows (portable) | [NEXUS-Portable-1.7.3-x64.exe](https://github.com/mfroutchou/nexus/releases/download/v1.7.3/NEXUS-Portable-1.7.3-x64.exe) |
+| Linux (AppImage) | [NEXUS-1.7.3-linux-x86_64.AppImage](https://github.com/mfroutchou/nexus/releases/download/v1.7.3/NEXUS-1.7.3-linux-x86_64.AppImage) |
+| Linux (.deb) | [NEXUS-1.7.3-linux-amd64.deb](https://github.com/mfroutchou/nexus/releases/download/v1.7.3/NEXUS-1.7.3-linux-amd64.deb) |
+| macOS (.dmg) | [NEXUS-1.7.3-darwin-arm64.dmg](https://github.com/mfroutchou/nexus/releases/download/v1.7.3/NEXUS-1.7.3-darwin-arm64.dmg) |
 
 ## Mises à jour
 
-Dans **Paramètres → Mise à jour**, NEXUS vérifie automatiquement la dernière release. Si une version plus récente existe, cliquez sur **Mettre à jour** :
+Le dépôt GitHub est **privé** : l’API des releases et les binaires ne sont pas accessibles sans authentification. NEXUS ne peut donc pas télécharger automatiquement une nouvelle version.
 
-- **Windows** : l'installateur est téléchargé puis lancé en silencieux après la fermeture de NEXUS via un script PowerShell basé sur le PID du processus (plus fiable qu'un `.cmd`). Une barre de progression affiche le téléchargement et l'installation. L'installation se fait toujours dans le même dossier, donc l'ancienne version est remplacée (les jeux, favoris et paramètres restent dans le dossier de données de l'application).
-- **Linux / macOS** : le téléchargement de l'AppImage / du `.dmg` s'ouvre dans le navigateur.
+1. Connecte-toi à GitHub avec un compte autorisé.
+2. Ouvre la [page des releases](https://github.com/mfroutchou/nexus/releases/latest).
+3. Télécharge l’installateur Windows, l’AppImage Linux ou le `.dmg` macOS.
+4. Installe-le : il remplace l’ancienne version sans toucher aux jeux, favoris ni paramètres (stockés dans le dossier de données de l’application).
 
-Vous pouvez aussi relancer l'installateur téléchargé manuellement : il remplacera l'ancienne version.
+L’écran **Paramètres → Mise à jour** affiche la version installée et un bouton **Ouvrir les releases GitHub**. La vérification automatique est volontairement désactivée pour éviter les erreurs 404.
 
 ## Démarrage
 
@@ -75,7 +79,7 @@ Epic ne propose pas d’API publique officielle équivalente à `GetOwnedGames`.
 2. Dans les réglages du client, déclarez exactement l’URL de redirection `http://localhost:47777/callback`.
 3. Autorisez le scope `basic_profile` et `offline_access` (nécessaire pour conserver la session).
 4. Dans NEXUS : **Paramètres → Epic Games Store**, saisissez le **Client ID** et le **Client Secret**, puis cliquez sur **Se connecter avec Epic**.
-5. Le navigateur s’ouvre, vous validez, puis NEXUS enregistre les jetons chiffrés. Lancez une **synchronisation** pour charger la bibliothèque.
+5. La fenêtre intégrée à NEXUS s’ouvre, vous validez sur le site officiel, puis NEXUS enregistre les jetons chiffrés. Lancez une **synchronisation** pour charger la bibliothèque.
 
 Les jeux déjà installés restent détectés localement même sans connexion. Le **Client Secret** est chiffré avec `safeStorage` et n’est jamais transmis à un serveur tiers.
 
@@ -91,7 +95,7 @@ Cette intégration est **communautaire** : elle utilise un client Microsoft publ
 2. Créez une inscription d'application (types de comptes : *Personal Microsoft accounts* suffisent).
 3. Dans **Authentication**, ajoutez la plateforme **Mobile and desktop applications** et l'URI de redirection exacte `http://localhost:47778/callback`.
 4. Copiez l'**ID d'application (client ID)**. Ce n'est **ni un PAT, ni un secret** : NEXUS n'en demande aucun.
-5. Dans NEXUS : **Paramètres → Xbox**, collez le Client ID puis cliquez sur **Se connecter avec Xbox**. Le navigateur Microsoft s'ouvre ; validez la connexion.
+5. Dans NEXUS : **Paramètres → Xbox**, collez le Client ID puis cliquez sur **Se connecter avec Xbox**. La fenêtre Microsoft intégrée s'ouvre ; validez la connexion.
 6. Lancez une **synchronisation** : NEXUS récupère le XUID, appelle TitleHub et ajoute vos titres possédés.
 
 Seuls les titres de type **Game** sont conservés : applications, bundles et entrées masquées sont ignorés et les anciennes entrées obsolètes sont supprimées à la synchronisation. Les jaquettes sont prises dans TitleHub (`BoxArt`, `Poster`, `Logo`, `displayImage`) puis, si besoin, dans le catalogue Microsoft. Le jeton de rafraîchissement est chiffré via `safeStorage`. Les paquets Appx installés restent détectés localement même sans connexion ; les composants système/framework et tout ce qui est installé dans `C:\Windows\SystemApps` (`Xbox`, `Gaming Services`, `UI.Xaml`, `VCLibs`, calculatrice, etc.) sont exclus, tandis que les vrais jeux Microsoft (Minecraft, Forza, Halo, Gears…) sont conservés. Le filtre s'applique aussi aux launchers, utilitaires, navigateurs et applications connus (registre, manifests Epic, dossiers personnalisés). Si une entrée passe encore, le bouton **Masquer** sur la carte ou dans la fiche la retire définitivement ; elle peut être restaurée depuis **Paramètres → Entrées masquées**.

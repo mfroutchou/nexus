@@ -129,6 +129,8 @@ export interface UpdateInfo {
   assetUrl: string | null;
   canAutoInstall: boolean;
   updateAvailable: boolean;
+  /** Renseigné quand la vérification automatique est indisponible (dépôt privé). */
+  unavailableReason?: string | null;
 }
 
 export interface UpdateInstallResult {

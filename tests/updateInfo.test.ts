@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { compareVersions, parseLatestRelease } from '../electron/updateInfo';
+import { compareVersions, fetchUpdateInfo, parseLatestRelease } from '../electron/updateInfo';
 
 const release = {
   tag_name: 'v1.6.0',
@@ -36,5 +36,13 @@ describe('mises à jour', () => {
 
   it('indique quand la version est déjà à jour', () => {
     expect(parseLatestRelease(release, '1.6.0', 'win32', 'x64').updateAvailable).toBe(false);
+  });
+
+  it('désactive la mise à jour automatique pour le dépôt privé', async () => {
+    const info = await fetchUpdateInfo('1.7.2', 'win32', 'x64');
+    expect(info.updateAvailable).toBe(false);
+    expect(info.canAutoInstall).toBe(false);
+    expect(info.unavailableReason).toContain('privé');
+    expect(info.currentVersion).toBe('1.7.2');
   });
 });
