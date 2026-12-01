@@ -1,7 +1,9 @@
-import type { BootstrapData, Game } from '../../shared/types';
+import { useEffect, useState } from 'react';
+import type { BootstrapData, Game, PlaytimeHistoryPoint } from '../../shared/types';
 import type { ViewId } from '../types';
 import { GameCard } from '../components/GameCard';
 import { Icon } from '../components/Icon';
+import { PlaytimeChart } from '../components/PlaytimeChart';
 import { StatsGrid } from '../components/StatsGrid';
 import { formatRelative } from '../lib/format';
 
@@ -17,9 +19,25 @@ interface DashboardProps {
 }
 
 export function Dashboard({ data, covers, runningIds, onSelect, onToggleFavorite, onHide, onNavigate, onSync }: DashboardProps) {
+  const [playtimeHistory, setPlaytimeHistory] = useState<PlaytimeHistoryPoint[] | null>(null);
   const favorites = data.games.filter((game) => game.isFavorite).slice(0, 6);
   const recent = [...data.games].sort((a, b) => b.addedAt - a.addedAt).slice(0, 8);
   const activePlatforms = data.platforms.filter((platform) => platform.status === 'active');
+
+  const openPlaytime = async () => {
+    try {
+      const points = await window.nexus.getPlaytimeHistory(undefined, 30);
+      setPlaytimeHistory(points);
+    } catch {
+      setPlaytimeHistory([]);
+    }
+  };
+
+  useEffect(() => {
+    if (!playtimeHistory) return;
+    const id = setInterval(() => { void openPlaytime(); }, 30000);
+    return () => clearInterval(id);
+  }, [playtimeHistory !== null]);
 
   return (
     <div className="page dashboard-page">
@@ -53,7 +71,7 @@ export function Dashboard({ data, covers, runningIds, onSelect, onToggleFavorite
         </div>
       </section>
 
-      <StatsGrid stats={data.stats} />
+      <StatsGrid stats={data.stats} onPlaytimeClick={() => void openPlaytime()} />
 
       {data.games.length === 0 ? (
         <section className="empty-state panel">
@@ -97,6 +115,9 @@ export function Dashboard({ data, covers, runningIds, onSelect, onToggleFavorite
           />
         </>
       )}
+      {playtimeHistory ? (
+        <PlaytimeChart title="Temps de jeu (30 derniers jours)" points={playtimeHistory} onClose={() => setPlaytimeHistory(null)} />
+      ) : null}
     </div>
   );
 }

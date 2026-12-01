@@ -168,6 +168,12 @@ export type SyncEvent =
   | { type: 'progress'; message: string }
   | { type: 'done'; result: SyncResult };
 
+export interface PlaytimeHistoryPoint {
+  day: string;
+  minutes: number;
+  gameId: number | null;
+}
+
 export interface NexusAPI {
   bootstrap(): Promise<BootstrapData>;
   sync(): Promise<SyncResult>;
@@ -188,6 +194,7 @@ export interface NexusAPI {
   toggleFavorite(gameId: number): Promise<void>;
   setGameHidden(gameId: number, hidden: boolean): Promise<void>;
   getCover(gameId: number): Promise<string | null>;
+  getPlaytimeHistory(gameId?: number, days?: number): Promise<PlaytimeHistoryPoint[]>;
   launchGame(gameId: number): Promise<LaunchResult>;
   isGameRunning(gameId: number): Promise<boolean>;
   revealGame(gameId: number): Promise<void>;

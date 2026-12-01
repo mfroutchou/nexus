@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react';
-import type { Game } from '../../shared/types';
+import type { Game, PlaytimeHistoryPoint } from '../../shared/types';
 import { formatBytes, formatDate, formatPlaytime, platformLabel } from '../lib/format';
 import { Icon } from './Icon';
+import { PlaytimeChart } from './PlaytimeChart';
 
 interface GameDetailsProps {
   game: Game;
@@ -15,6 +16,7 @@ interface GameDetailsProps {
 
 export function GameDetails({ game, cover, onClose, onToggleFavorite, onHide, onLaunch, onReveal }: GameDetailsProps) {
   const [running, setRunning] = useState(false);
+  const [playtimeHistory, setPlaytimeHistory] = useState<PlaytimeHistoryPoint[] | null>(null);
   const initials = game.name
     .split(/\s+/)
     .slice(0, 2)
@@ -100,7 +102,23 @@ export function GameDetails({ game, cover, onClose, onToggleFavorite, onHide, on
             <div className="details-grid">
               <div><span>Plateforme</span><strong>{platformLabel(game.platform)}</strong></div>
               <div><span>Espace disque</span><strong>{game.isInstalled ? formatBytes(game.sizeBytes) : '—'}</strong></div>
-              <div><span>Temps de jeu</span><strong>{formatPlaytime(game.playtimeMinutes)}</strong></div>
+              <div
+                role="button"
+                tabIndex={0}
+                style={{ cursor: 'pointer' }}
+                onClick={async () => {
+                  try { setPlaytimeHistory(await window.nexus.getPlaytimeHistory(game.id, 30)); }
+                  catch { setPlaytimeHistory([]); }
+                }}
+                onKeyDown={async (e) => {
+                  if (e.key === 'Enter' || e.key === ' ') {
+                    try { setPlaytimeHistory(await window.nexus.getPlaytimeHistory(game.id, 30)); }
+                    catch { setPlaytimeHistory([]); }
+                  }
+                }}
+              >
+                <span>Temps de jeu</span><strong>{formatPlaytime(game.playtimeMinutes)}</strong>
+              </div>
               <div><span>Dernière session</span><strong>{formatDate(game.lastPlayed)}</strong></div>
               <div><span>Ajouté le</span><strong>{formatDate(game.addedAt)}</strong></div>
               <div className="wide"><span>Chemin d’installation</span><strong className="path">{game.installPath ?? 'Non installé sur cet appareil'}</strong></div>
@@ -113,6 +131,11 @@ export function GameDetails({ game, cover, onClose, onToggleFavorite, onHide, on
               <div className="category-list">
                 {game.categories.map((category) => <span key={category}>{category}</span>)}
               </div>
+            </div>
+          ) : null}
+          {playtimeHistory ? (
+            <div className="details-section">
+              <PlaytimeChart title="Temps de jeu (30 derniers jours)" points={playtimeHistory} onClose={() => setPlaytimeHistory(null)} embedded />
             </div>
           ) : null}
         </div>

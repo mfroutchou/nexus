@@ -76,7 +76,7 @@ function finalizePlaySession(gameId: number, runningNow: boolean): void {
   const endedAt = runningNow ? Date.now() : session.lastSeenRunning;
   const minutes = Math.floor((endedAt - session.startedAt) / 60000);
   playSessions.delete(gameId);
-  db.addPlaytime(gameId, minutes, Math.floor(endedAt / 1000));
+  db.addPlaytime(gameId, minutes, Math.floor(endedAt / 1000), Math.floor(session.startedAt / 1000));
   if (mainWindow && !mainWindow.isDestroyed()) {
     emit({ type: 'done', result: { ok: true, added: 0, updated: 0, message: '', errors: [] } });
   }
@@ -646,6 +646,12 @@ function registerIpc(): void {
 
   ipcMain.handle('nexus:get-cover', (_event, gameId: number) => {
     return readCoverDataUrl(db.getGame(Number(gameId))?.coverPath ?? null);
+  });
+
+  ipcMain.handle('nexus:playtime-history', (_event, gameId?: number, days?: number) => {
+    const id = typeof gameId === 'number' && Number.isFinite(gameId) ? gameId : undefined;
+    const d = typeof days === 'number' && Number.isFinite(days) ? Math.max(1, Math.min(365, Math.round(days))) : 30;
+    return db.getPlaytimeHistory(id, d);
   });
 
   ipcMain.handle('nexus:launch', async (_event, gameId: number): Promise<LaunchResult> => {

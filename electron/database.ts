@@ -147,6 +147,17 @@ export class NexusDatabase {
         updated INTEGER NOT NULL DEFAULT 0,
         errors TEXT NOT NULL DEFAULT '[]'
       );
+
+      CREATE TABLE IF NOT EXISTS playtime_history (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        game_id INTEGER NOT NULL,
+        started_at INTEGER NOT NULL,
+        ended_at INTEGER NOT NULL,
+        minutes INTEGER NOT NULL,
+        created_at INTEGER NOT NULL,
+        FOREIGN KEY(game_id) REFERENCES games(id) ON DELETE CASCADE
+      );
+      CREATE INDEX IF NOT EXISTS idx_playtime_history_game ON playtime_history(game_id, ended_at DESC);
     `);
 
     const columns = this.db.prepare('PRAGMA table_info(games)').all() as Array<{ name: string }>;
@@ -274,15 +285,44 @@ export class NexusDatabase {
   }
 
   /** Ajoute du temps de jeu réel mesuré par NEXUS (session de lancement). */
-  addPlaytime(gameId: number, minutes: number, lastPlayed: number): void {
+  addPlaytime(gameId: number, minutes: number, lastPlayed: number, startedAt?: number): void {
     const delta = Math.max(0, Math.round(minutes));
     if (delta <= 0) {
       this.db.prepare('UPDATE games SET last_played = ?, updated_at = ? WHERE id = ?').run(lastPlayed, Date.now(), gameId);
       return;
     }
+    const now = Date.now();
+    const start = startedAt ?? (lastPlayed - delta * 60);
     this.db
       .prepare('UPDATE games SET playtime_minutes = playtime_minutes + ?, last_played = ?, updated_at = ? WHERE id = ?')
-      .run(delta, lastPlayed, Date.now(), gameId);
+      .run(delta, lastPlayed, now, gameId);
+    this.db
+      .prepare('INSERT INTO playtime_history (game_id, started_at, ended_at, minutes, created_at) VALUES (?, ?, ?, ?, ?)')
+      .run(gameId, start, lastPlayed, delta, now);
+  }
+
+  getPlaytimeHistory(gameId?: number, days = 30): Array<{ day: string; minutes: number; gameId: number | null }> {
+    const since = Math.floor(Date.now() / 1000) - days * 24 * 60 * 60;
+    if (gameId) {
+      return this.db
+        .prepare(
+          `SELECT date(datetime(ended_at, 'unixepoch', 'localtime')) AS day, SUM(minutes) AS minutes, game_id AS gameId
+           FROM playtime_history
+           WHERE game_id = ? AND ended_at >= ?
+           GROUP BY day
+           ORDER BY day ASC`,
+        )
+        .all(gameId, since) as Array<{ day: string; minutes: number; gameId: number | null }>;
+    }
+    return this.db
+      .prepare(
+        `SELECT date(datetime(ended_at, 'unixepoch', 'localtime')) AS day, SUM(minutes) AS minutes, NULL AS gameId
+         FROM playtime_history
+         WHERE ended_at >= ?
+         GROUP BY day
+         ORDER BY day ASC`,
+      )
+      .all(since) as Array<{ day: string; minutes: number; gameId: number | null }>;
   }
 
   computeStats(): DashboardStats {

@@ -21,6 +21,7 @@ const api: NexusAPI = {
   toggleFavorite: (gameId) => ipcRenderer.invoke('nexus:toggle-favorite', gameId),
   setGameHidden: (gameId, hidden) => ipcRenderer.invoke('nexus:set-game-hidden', gameId, hidden),
   getCover: (gameId) => ipcRenderer.invoke('nexus:get-cover', gameId),
+  getPlaytimeHistory: (gameId, days) => ipcRenderer.invoke('nexus:playtime-history', gameId, days),
   launchGame: (gameId) => ipcRenderer.invoke('nexus:launch', gameId),
   isGameRunning: (gameId) => ipcRenderer.invoke('nexus:is-running', gameId),
   revealGame: (gameId) => ipcRenderer.invoke('nexus:reveal', gameId),
