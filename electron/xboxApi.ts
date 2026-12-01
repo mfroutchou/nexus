@@ -33,12 +33,12 @@ function claimsFromJwt(token: string): Record<string, unknown> {
 /** Extrait XUID et user hash des « DisplayClaims » du jeton XSTS. */
 export function parseXboxTokenClaims(xstsToken: string): { xuid: string; uhs: string } {
   const claims = claimsFromJwt(xstsToken);
-  const entries = claims.xui;
+  const entries = (claims.DisplayClaims as Record<string, unknown> | undefined)?.xui ?? claims.xui;
   const first = Array.isArray(entries) && entries.length > 0 && typeof entries[0] === 'object' && entries[0]
     ? (entries[0] as Record<string, unknown>)
     : {};
   return {
-    xuid: typeof first.xid === 'string' ? first.xid : '',
+    xuid: typeof first.xid === 'string' ? first.xid : typeof first.xuid === 'string' ? first.xuid : '',
     uhs: typeof first.uhs === 'string' ? first.uhs : '',
   };
 }
@@ -219,7 +219,10 @@ async function enrichCovers(games: XboxGame[]): Promise<void> {
 }
 
 function authorizationHeader(chain: XboxTokenChain): string {
-  return chain.uhs ? `XBL3.0 x=${chain.uhs};${chain.xstsToken}` : `XBL3.0 x=${chain.xstsToken}`;
+  if (!chain.uhs || !chain.xstsToken) {
+    throw new Error('Xbox Live : jeton XSTS incomplet (uhs manquant). Reconnecte-toi à Xbox.');
+  }
+  return `XBL3.0 x=${chain.uhs};${chain.xstsToken}`;
 }
 
 /** Récupère les titres possédés. Utilise le XUID des claims, puis profile, puis users/me. */
