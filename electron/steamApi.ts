@@ -32,6 +32,7 @@ export async function fetchOwnedGames(apiKey: string, steamId: string): Promise<
   url.searchParams.set('key', apiKey.trim());
   url.searchParams.set('steamid', steamId.trim());
   url.searchParams.set('include_appinfo', '1');
+  url.searchParams.set('include_played_free_games', '1');
   url.searchParams.set('format', 'json');
 
   const response = await fetch(url, { signal: AbortSignal.timeout(20000) });

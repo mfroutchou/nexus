@@ -195,10 +195,13 @@ export class NexusDatabase {
         cover_path = CASE WHEN excluded.cover_url IS NOT NULL AND excluded.cover_url <> games.cover_url THEN NULL ELSE games.cover_path END,
         install_path = COALESCE(excluded.install_path, games.install_path),
         size_bytes = CASE WHEN excluded.size_bytes > 0 THEN excluded.size_bytes ELSE games.size_bytes END,
-        is_installed = MAX(games.is_installed, excluded.is_installed),
-        playtime_minutes = CASE WHEN excluded.playtime_minutes > 0 THEN excluded.playtime_minutes ELSE games.playtime_minutes END,
-        last_played = COALESCE(excluded.last_played, games.last_played),
-        categories = excluded.categories,
+        is_installed = excluded.is_installed,
+        playtime_minutes = MAX(games.playtime_minutes, excluded.playtime_minutes),
+        last_played = NULLIF(MAX(COALESCE(games.last_played, 0), COALESCE(excluded.last_played, 0)), 0),
+        categories = CASE
+          WHEN excluded.categories IS NOT NULL AND excluded.categories <> '[]' THEN excluded.categories
+          ELSE games.categories
+        END,
         updated_at = excluded.updated_at
     `);
 
@@ -268,6 +271,18 @@ export class NexusDatabase {
       hidden ? 1 : 0,
       gameId,
     );
+  }
+
+  /** Ajoute du temps de jeu réel mesuré par NEXUS (session de lancement). */
+  addPlaytime(gameId: number, minutes: number, lastPlayed: number): void {
+    const delta = Math.max(0, Math.round(minutes));
+    if (delta <= 0) {
+      this.db.prepare('UPDATE games SET last_played = ?, updated_at = ? WHERE id = ?').run(lastPlayed, Date.now(), gameId);
+      return;
+    }
+    this.db
+      .prepare('UPDATE games SET playtime_minutes = playtime_minutes + ?, last_played = ?, updated_at = ? WHERE id = ?')
+      .run(delta, lastPlayed, Date.now(), gameId);
   }
 
   computeStats(): DashboardStats {

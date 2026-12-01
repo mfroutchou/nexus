@@ -5,11 +5,10 @@ const RELEASES_API = 'https://api.github.com/repos/mfroutchou/nexus/releases/lat
 const RELEASES_PAGE = 'https://github.com/mfroutchou/nexus/releases/latest';
 
 /**
- * Le dépôt est privé : l'API et les binaires GitHub exigent une authentification.
- * On n'envoie donc aucune requête anonyme (elle renverrait 404) et on invite
- * l'utilisateur à installer la nouvelle version depuis GitHub après connexion.
+ * Passer à true uniquement si le dépôt GitHub est privé. Quand le dépôt est
+ * public, NEXUS vérifie et installe automatiquement la dernière release.
  */
-const PRIVATE_REPOSITORY = true;
+const PRIVATE_REPOSITORY = false;
 const PRIVATE_REASON =
   'Dépôt GitHub privé : la mise à jour automatique est désactivée. Télécharge la nouvelle version depuis la page des releases après t’être connecté à GitHub, puis installe-la manuellement.';
 

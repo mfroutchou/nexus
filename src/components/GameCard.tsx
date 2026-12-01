@@ -62,7 +62,7 @@ export function GameCard({ game, cover, running, onSelect, onToggleFavorite, onH
           <span className={game.isInstalled ? 'installed' : 'not-installed'}>
             {game.isInstalled ? 'Installé' : 'Non installé'}
           </span>
-          <span>{game.isInstalled ? formatBytes(game.sizeBytes) : formatPlaytime(game.playtimeMinutes)}</span>
+          <span>{game.playtimeMinutes > 0 ? formatPlaytime(game.playtimeMinutes) : game.isInstalled ? formatBytes(game.sizeBytes) : '—'}</span>
         </div>
       </div>
     </article>

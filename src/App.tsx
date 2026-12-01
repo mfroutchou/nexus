@@ -187,7 +187,7 @@ export default function App() {
   const isCollectionView = searched !== null || ['library', 'installed', 'not-installed', 'favorites'].includes(view);
 
   const emptyText = view === 'not-installed'
-    ? 'Aucun jeu non installé. Ajoutez votre SteamID64 et une clé API dans les paramètres pour retrouver vos jeux en ligne.'
+    ? 'Aucun jeu non installé trouvé. Connecte tes comptes (Steam via clé API, Epic, GOG, Xbox) dans les paramètres puis synchronise pour voir tes jeux possédés.'
     : view === 'favorites'
       ? 'Cliquez sur le cœur d’un jeu pour l’ajouter à vos favoris.'
       : 'Lancez une synchronisation pour détecter vos jeux installés.';

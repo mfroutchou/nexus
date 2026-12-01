@@ -10,7 +10,8 @@ export interface CoverTarget {
 }
 
 function coverFileName(target: CoverTarget): string {
-  return `${target.platform}-${target.externalId}.jpg`;
+  const safeId = target.externalId.replace(/[^a-zA-Z0-9._-]/g, '_');
+  return `${target.platform}-${safeId}.jpg`;
 }
 
 export function coverPathFor(coversDir: string, target: CoverTarget): string {

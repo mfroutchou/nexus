@@ -1,7 +1,5 @@
 # NEXUS — Launcher gaming universel
 
-> 🔒 **Dépôt privé.** Les liens ci-dessous ne fonctionnent qu’avec un compte GitHub autorisé. La mise à jour automatique est désactivée : les nouvelles versions s’installent manuellement depuis la page des releases.
-
 [![Télécharger la dernière version](https://img.shields.io/badge/T%C3%A9l%C3%A9charger-derni%C3%A8re%20release-8b5cf6?style=for-the-badge&logo=github)](https://github.com/mfroutchou/nexus/releases/latest)
 
 **[👉 Voir la release et télécharger NEXUS](https://github.com/mfroutchou/nexus/releases/latest)**
@@ -18,33 +16,31 @@ NEXUS est une application de bureau (Electron + React + TypeScript) qui centrali
 - **Bibliothèques en ligne (optionnelles)** : SteamID64 + clé API Web → `GetOwnedGames` officiel ; connexion **Epic OAuth** (identifiants développeur), **GOG Galaxy** et **Xbox** (client Azure public + jetons Xbox Live) → bibliothèques complètes, installées ou non. Aucun mot de passe n'est demandé ; jetons et clés sont chiffrés via `safeStorage`.
 - **Launcher** : ouverture de `steam://rungameid/<appid>` ou lancement de l'exécutable local, indication des jeux en cours.
 - **Synchronisation** : au démarrage, manuelle et automatique (intervalle configurable), journal des synchronisations, gestion des erreurs.
-- **Mise à jour manuelle** : vérification désactivée car le dépôt GitHub est privé ; NEXUS indique la version installée et ouvre la page des releases pour installer la nouvelle version après connexion à GitHub.
+- **Mise à jour intégrée** : bouton dans les paramètres qui télécharge la dernière release GitHub et remplace l'ancienne installation Windows sans perdre vos données.
 - **Tableau de bord** : jeux possédés / installés / non installés, plateformes actives, espace disque et temps de jeu.
 - **Interface premium** : thème sombre graphite, accents violet / bleu / cyan, navigation complète (Accueil, Bibliothèque, Installés, Non installés, Plateformes, Favoris, Paramètres).
 - **Stockage local** : SQLite (`better-sqlite3`) dans le dossier de données de l'application, jaquettes mises en cache.
 
 ## Téléchargements
 
-La dernière version est disponible sur la [page des releases](https://github.com/mfroutchou/nexus/releases/latest). **Connecte-toi d’abord à GitHub** : le dépôt et ses fichiers sont privés.
+La dernière version est disponible sur la [page des releases](https://github.com/mfroutchou/nexus/releases/latest).
 
 | Système | Fichier |
 | --- | --- |
-| Windows (installateur) | [NEXUS-1.7.3-win32-x64.exe](https://github.com/mfroutchou/nexus/releases/download/v1.7.3/NEXUS-1.7.3-win32-x64.exe) |
-| Windows (portable) | [NEXUS-Portable-1.7.3-x64.exe](https://github.com/mfroutchou/nexus/releases/download/v1.7.3/NEXUS-Portable-1.7.3-x64.exe) |
-| Linux (AppImage) | [NEXUS-1.7.3-linux-x86_64.AppImage](https://github.com/mfroutchou/nexus/releases/download/v1.7.3/NEXUS-1.7.3-linux-x86_64.AppImage) |
-| Linux (.deb) | [NEXUS-1.7.3-linux-amd64.deb](https://github.com/mfroutchou/nexus/releases/download/v1.7.3/NEXUS-1.7.3-linux-amd64.deb) |
-| macOS (.dmg) | [NEXUS-1.7.3-darwin-arm64.dmg](https://github.com/mfroutchou/nexus/releases/download/v1.7.3/NEXUS-1.7.3-darwin-arm64.dmg) |
+| Windows (installateur) | [NEXUS-1.8.0-win32-x64.exe](https://github.com/mfroutchou/nexus/releases/download/v1.8.0/NEXUS-1.8.0-win32-x64.exe) |
+| Windows (portable) | [NEXUS-Portable-1.8.0-x64.exe](https://github.com/mfroutchou/nexus/releases/download/v1.8.0/NEXUS-Portable-1.8.0-x64.exe) |
+| Linux (AppImage) | [NEXUS-1.8.0-linux-x86_64.AppImage](https://github.com/mfroutchou/nexus/releases/download/v1.8.0/NEXUS-1.8.0-linux-x86_64.AppImage) |
+| Linux (.deb) | [NEXUS-1.8.0-linux-amd64.deb](https://github.com/mfroutchou/nexus/releases/download/v1.8.0/NEXUS-1.8.0-linux-amd64.deb) |
+| macOS (.dmg) | [NEXUS-1.8.0-darwin-arm64.dmg](https://github.com/mfroutchou/nexus/releases/download/v1.8.0/NEXUS-1.8.0-darwin-arm64.dmg) |
 
 ## Mises à jour
 
-Le dépôt GitHub est **privé** : l’API des releases et les binaires ne sont pas accessibles sans authentification. NEXUS ne peut donc pas télécharger automatiquement une nouvelle version.
+Dans **Paramètres → Mise à jour**, NEXUS vérifie automatiquement la dernière release. Si une version plus récente existe, cliquez sur **Mettre à jour** :
 
-1. Connecte-toi à GitHub avec un compte autorisé.
-2. Ouvre la [page des releases](https://github.com/mfroutchou/nexus/releases/latest).
-3. Télécharge l’installateur Windows, l’AppImage Linux ou le `.dmg` macOS.
-4. Installe-le : il remplace l’ancienne version sans toucher aux jeux, favoris ni paramètres (stockés dans le dossier de données de l’application).
+- **Windows** : l'installateur est téléchargé puis lancé en silencieux après la fermeture de NEXUS. L'ancienne version est remplacée ; jeux, favoris et paramètres sont conservés.
+- **Linux / macOS** : le téléchargement s'ouvre dans le navigateur.
 
-L’écran **Paramètres → Mise à jour** affiche la version installée et un bouton **Ouvrir les releases GitHub**. La vérification automatique est volontairement désactivée pour éviter les erreurs 404.
+Vous pouvez aussi relancer l'installateur téléchargé manuellement : il remplacera l'ancienne version.
 
 ## Démarrage
 

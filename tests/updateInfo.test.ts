@@ -38,11 +38,17 @@ describe('mises à jour', () => {
     expect(parseLatestRelease(release, '1.6.0', 'win32', 'x64').updateAvailable).toBe(false);
   });
 
-  it('désactive la mise à jour automatique pour le dépôt privé', async () => {
-    const info = await fetchUpdateInfo('1.7.2', 'win32', 'x64');
-    expect(info.updateAvailable).toBe(false);
-    expect(info.canAutoInstall).toBe(false);
-    expect(info.unavailableReason).toContain('privé');
-    expect(info.currentVersion).toBe('1.7.2');
+  it('vérifie la dernière release quand le dépôt est public', async () => {
+    const originalFetch = globalThis.fetch;
+    globalThis.fetch = async () =>
+      new Response(JSON.stringify(release), { status: 200, headers: { 'Content-Type': 'application/json' } });
+    try {
+      const info = await fetchUpdateInfo('1.5.1', 'win32', 'x64');
+      expect(info.updateAvailable).toBe(true);
+      expect(info.latestVersion).toBe('1.6.0');
+      expect(info.unavailableReason ?? null).toBeNull();
+    } finally {
+      globalThis.fetch = originalFetch;
+    }
   });
 });

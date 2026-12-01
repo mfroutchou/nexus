@@ -71,9 +71,9 @@ export function GameDetails({ game, cover, onClose, onToggleFavorite, onHide, on
 
         <div className="details-body">
           <div className="details-actions">
-            <button type="button" className="btn btn-primary btn-lg" onClick={onLaunch} disabled={!game.isInstalled}>
-              <Icon name="play" size={17} filled />
-              {game.isInstalled ? 'Lancer le jeu' : 'Installer via la plateforme'}
+            <button type="button" className="btn btn-primary btn-lg" onClick={onLaunch}>
+              <Icon name={game.isInstalled ? 'play' : 'download'} size={17} filled={game.isInstalled} />
+              {game.isInstalled ? 'Lancer le jeu' : 'Installer'}
             </button>
             <button
               type="button"

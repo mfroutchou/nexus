@@ -160,7 +160,7 @@ export interface BootstrapData {
 export interface LaunchResult {
   ok: boolean;
   message: string;
-  method: 'steam-uri' | 'executable' | null;
+  method: 'steam-uri' | 'executable' | 'store-uri' | null;
 }
 
 export type SyncEvent =

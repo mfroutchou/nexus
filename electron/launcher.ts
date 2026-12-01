@@ -43,7 +43,44 @@ function resolveExecutable(installPath: string): string | null {
   return preferred ?? executables[0] ? path.join(installPath, preferred ?? executables[0]!) : null;
 }
 
+function installUri(game: Game): string | null {
+  if (game.platform === 'steam') return `steam://install/${game.externalId}`;
+  if (game.platform === 'epic') {
+    const match = game.externalId.match(/^epic-lib-([^:]+):(.+)$/);
+    if (match) return `com.epicgames.launcher://apps/${match[1]}%3A${match[2]}?action=install`;
+    return 'com.epicgames.launcher://store/library';
+  }
+  if (game.platform === 'gog') {
+    const id = game.externalId.replace(/^gog-lib-/, '').replace(/^gog-reg-/, '').replace(/^gog-/, '');
+    if (/^\d+$/.test(id)) return `goggalaxy://openGameView/${id}`;
+    return 'goggalaxy://openStore';
+  }
+  if (game.platform === 'xbox') {
+    const id = game.externalId.replace(/^xbox-lib-/, '').replace(/^appx-/, '');
+    if (/^9[0-9A-Z]{11,}$/i.test(id)) return `ms-windows-store://pdp/?productid=${id}`;
+    return 'ms-windows-store://home';
+  }
+  if (game.platform === 'ubisoft') return 'uplay://';
+  if (game.platform === 'ea') return 'origin2://';
+  if (game.platform === 'battlenet') return 'battlenet://';
+  if (game.platform === 'rockstar') return 'rockstar://';
+  return null;
+}
+
 export async function launchGame(game: Game): Promise<LaunchResult> {
+  if (!game.isInstalled) {
+    const uri = installUri(game);
+    if (uri) {
+      try {
+        await shell.openExternal(uri);
+        return { ok: true, method: 'store-uri', message: 'Ouverture de la plateforme pour installer le jeu…' };
+      } catch (error) {
+        return { ok: false, method: null, message: `Impossible d’ouvrir la plateforme : ${errorMessage(error)}` };
+      }
+    }
+    return { ok: false, method: null, message: 'Aucune action d’installation disponible pour cette plateforme.' };
+  }
+
   if (game.platform === 'steam') {
     try {
       await shell.openExternal(`steam://rungameid/${game.externalId}`);
@@ -58,6 +95,15 @@ export async function launchGame(game: Game): Promise<LaunchResult> {
   }
 
   if (!game.installPath) {
+    const uri = installUri(game);
+    if (uri) {
+      try {
+        await shell.openExternal(uri);
+        return { ok: true, method: 'store-uri', message: 'Ouverture de la plateforme…' };
+      } catch (error) {
+        return { ok: false, method: null, message: `Impossible d’ouvrir la plateforme : ${errorMessage(error)}` };
+      }
+    }
     return { ok: false, method: null, message: "Chemin d'installation inconnu." };
   }
   const executable = resolveExecutable(game.installPath);

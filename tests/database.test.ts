@@ -32,15 +32,25 @@ describe('NexusDatabase', () => {
     expect(db.getGames()[0]?.sizeBytes).toBe(2000);
   });
 
-  it('préserve les favoris et marque un jeu comme installé après une synchro API', () => {
+  it('préserve les favoris et met à jour le temps de jeu quand un jeu devient non installé', () => {
     db.upsertGames([{ externalId: '440', platform: 'steam', name: 'TF2', isInstalled: true }]);
     const id = db.getGames()[0]!.id;
     db.toggleFavorite(id);
     db.upsertGames([{ externalId: '440', platform: 'steam', name: 'TF2', isInstalled: false, playtimeMinutes: 120 }]);
     const game = db.getGames()[0]!;
     expect(game.isFavorite).toBe(true);
-    expect(game.isInstalled).toBe(true);
+    expect(game.isInstalled).toBe(false);
     expect(game.playtimeMinutes).toBe(120);
+  });
+
+  it('conserve le temps de jeu le plus élevé entre synchros et sessions locales', () => {
+    db.upsertGames([{ externalId: '440', platform: 'steam', name: 'TF2', isInstalled: true, playtimeMinutes: 120 }]);
+    db.upsertGames([{ externalId: '440', platform: 'steam', name: 'TF2', isInstalled: true, playtimeMinutes: 0 }]);
+    const id = db.getGames()[0]!.id;
+    db.addPlaytime(id, 15, 1_700_000_000);
+    const game = db.getGames()[0]!;
+    expect(game.playtimeMinutes).toBe(135);
+    expect(game.lastPlayed).toBe(1_700_000_000);
   });
 
   it('calcule les statistiques de la bibliothèque', () => {

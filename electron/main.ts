@@ -54,6 +54,8 @@ function connectionsFrom(settings: AppSettings): Partial<Record<PlatformId, bool
 let mainWindow: BrowserWindow | null = null;
 let syncTimer: NodeJS.Timeout | null = null;
 let syncing = false;
+const playSessions = new Map<number, { startedAt: number; lastSeenRunning: number }>();
+let playTracker: NodeJS.Timeout | null = null;
 
 function emit(event: SyncEvent): void {
   mainWindow?.webContents.send('nexus:sync-event', event);
@@ -61,6 +63,50 @@ function emit(event: SyncEvent): void {
 
 function emitUpdate(event: UpdateProgress): void {
   mainWindow?.webContents.send('nexus:update-event', event);
+}
+
+function finalizePlaySession(gameId: number, runningNow: boolean): void {
+  const session = playSessions.get(gameId);
+  if (!session) return;
+  const endedAt = runningNow ? Date.now() : session.lastSeenRunning;
+  const minutes = Math.floor((endedAt - session.startedAt) / 60000);
+  playSessions.delete(gameId);
+  db.addPlaytime(gameId, minutes, Math.floor(endedAt / 1000));
+}
+
+async function tickPlaySessions(): Promise<void> {
+  if (playSessions.size === 0) return;
+  const now = Date.now();
+  for (const [gameId, session] of [...playSessions.entries()]) {
+    const game = db.getGame(gameId);
+    if (!game) {
+      playSessions.delete(gameId);
+      continue;
+    }
+    let running = false;
+    try {
+      running = await isGameRunning(game);
+    } catch {
+      running = false;
+    }
+    if (running) {
+      session.lastSeenRunning = now;
+      continue;
+    }
+    // Grace period: process detection is best-effort, wait 90s after last seen running.
+    if (now - session.lastSeenRunning > 90_000) finalizePlaySession(gameId, false);
+  }
+}
+
+function startPlayTracking(gameId: number): void {
+  const now = Date.now();
+  playSessions.set(gameId, { startedAt: now, lastSeenRunning: now });
+  if (!playTracker) {
+    playTracker = setInterval(() => {
+      void tickPlaySessions();
+    }, 60_000);
+    playTracker.unref?.();
+  }
 }
 
 function currentSettings(): AppSettings {
@@ -79,13 +125,33 @@ function maskedKey(settings: AppSettings): string {
   return maskedSecret(settings.steamApiKey);
 }
 
-/** Évite les doublons entre détection locale et bibliothèque en ligne. */
+function mergeSnapshot(base: GameUpsert, incoming: GameUpsert): GameUpsert {
+  const installed = base.isInstalled ? base : incoming.isInstalled ? incoming : base;
+  const other = installed === base ? incoming : base;
+  const categories = [...new Set([...(installed.categories ?? []), ...(other.categories ?? [])])];
+  return {
+    ...other,
+    ...installed,
+    externalId: installed.externalId,
+    isInstalled: Boolean(base.isInstalled || incoming.isInstalled),
+    playtimeMinutes: Math.max(base.playtimeMinutes ?? 0, incoming.playtimeMinutes ?? 0),
+    lastPlayed:
+      (base.lastPlayed ?? 0) >= (incoming.lastPlayed ?? 0) ? base.lastPlayed ?? null : incoming.lastPlayed ?? null,
+    sizeBytes: Math.max(base.sizeBytes ?? 0, incoming.sizeBytes ?? 0),
+    coverUrl: installed.coverUrl || other.coverUrl || null,
+    description: installed.description || other.description || null,
+    installPath: installed.installPath || other.installPath || null,
+    categories,
+  };
+}
+
+/** Évite les doublons entre détection locale et bibliothèque en ligne, en fusionnant les métadonnées. */
 function dedupeSnapshots(games: GameUpsert[]): GameUpsert[] {
   const byName = new Map<string, GameUpsert>();
   for (const game of games) {
     const key = `${game.platform}:${game.name.trim().toLowerCase()}`;
     const existing = byName.get(key);
-    if (!existing || (game.isInstalled && !existing.isInstalled)) byName.set(key, game);
+    byName.set(key, existing ? mergeSnapshot(existing, game) : game);
   }
   return [...byName.values()];
 }
@@ -182,6 +248,8 @@ async function performSync(): Promise<SyncResult> {
     const settings = currentSettings();
     registerDefaultAdapters(settings.steamPath, connectionsFrom(settings));
     const snapshots: GameUpsert[] = [];
+    let epicOnlineIds: string[] | null = null;
+    let gogOnlineIds: string[] | null = null;
     let xboxOnlineIds: string[] | null = null;
 
     for (const adapter of getAdapters()) {
@@ -224,14 +292,18 @@ async function performSync(): Promise<SyncResult> {
 
     if (settings.epicConnected) {
       try {
-        snapshots.push(...(await syncEpicOnline(settings)));
+        const online = await syncEpicOnline(settings);
+        epicOnlineIds = online.map((game) => game.externalId);
+        snapshots.push(...online);
       } catch (error) {
         result.errors.push(`Epic en ligne : ${error instanceof Error ? error.message : String(error)}`);
       }
     }
     if (settings.gogConnected) {
       try {
-        snapshots.push(...(await syncGogOnline(settings)));
+        const online = await syncGogOnline(settings);
+        gogOnlineIds = online.map((game) => game.externalId);
+        snapshots.push(...online);
       } catch (error) {
         result.errors.push(`GOG en ligne : ${error instanceof Error ? error.message : String(error)}`);
       }
@@ -251,6 +323,8 @@ async function performSync(): Promise<SyncResult> {
       result.message = 'Aucun jeu détecté. Vérifiez les chemins et les connexions dans les paramètres.';
     } else {
       const counts = db.upsertGames(uniqueSnapshots);
+      if (epicOnlineIds !== null) db.deleteStaleOnlineGames('epic', 'epic-lib-', epicOnlineIds);
+      if (gogOnlineIds !== null) db.deleteStaleOnlineGames('gog', 'gog-lib-', gogOnlineIds);
       if (xboxOnlineIds !== null) db.deleteStaleOnlineGames('xbox', 'xbox-lib-', xboxOnlineIds);
       result.added = counts.added;
       result.updated = counts.updated;
@@ -574,7 +648,12 @@ function registerIpc(): void {
   ipcMain.handle('nexus:launch', async (_event, gameId: number): Promise<LaunchResult> => {
     const game = db.getGame(Number(gameId));
     if (!game) return { ok: false, message: 'Jeu introuvable.', method: null };
-    return launchGame(game);
+    const result = await launchGame(game);
+    if (result.ok && game.isInstalled) {
+      db.addPlaytime(game.id, 0, Math.floor(Date.now() / 1000));
+      startPlayTracking(game.id);
+    }
+    return result;
   });
 
   ipcMain.handle('nexus:is-running', async (_event, gameId: number) => {
@@ -652,6 +731,8 @@ if (!gotLock) {
 
   app.on('before-quit', () => {
     if (syncTimer) clearInterval(syncTimer);
+    if (playTracker) clearInterval(playTracker);
+    for (const gameId of [...playSessions.keys()]) finalizePlaySession(gameId, false);
     db.close();
   });
 }
