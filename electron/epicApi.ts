@@ -80,7 +80,12 @@ export async function fetchEpicLibrary(accessToken: string): Promise<GameUpsert[
       },
       signal: AbortSignal.timeout(20000),
     });
-    if (!response.ok) throw new Error(`Epic Library API : HTTP ${response.status}`);
+    if (!response.ok) {
+      const hint = response.status === 401 || response.status === 403
+        ? ' (jeton invalide ou accès refusé — essaie de te reconnecter à Epic, ou utilise l’option avancée Client OAuth personnalisé)'
+        : '';
+      throw new Error(`Epic Library API : HTTP ${response.status}${hint}`);
+    }
     const payload: unknown = await response.json();
     games.push(...parseEpicLibraryResponse(payload));
     const metadata = (payload as LibraryResponse).responseMetadata;

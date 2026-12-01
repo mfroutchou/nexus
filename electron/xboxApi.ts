@@ -222,26 +222,31 @@ function authorizationHeader(chain: XboxTokenChain): string {
   return chain.uhs ? `XBL3.0 x=${chain.uhs};${chain.xstsToken}` : `XBL3.0 x=${chain.xstsToken}`;
 }
 
-/** Récupère les titres possédés. Le XUID des claims suffit généralement. */
+/** Récupère les titres possédés. Utilise le XUID des claims, puis profile, puis users/me. */
 export async function fetchXboxLibrary(chain: XboxTokenChain): Promise<GameUpsert[]> {
   let xuid = chain.xuid;
   if (!xuid) {
-    const response = await fetch(`${PROFILE_URL}?settings=Gamertag`, {
-      headers: {
-        Authorization: authorizationHeader(chain),
-        Accept: 'application/json',
-        'x-xbl-contract-version': '2',
-        'User-Agent': 'NEXUS/1.5 (Electron)',
-      },
-      signal: AbortSignal.timeout(20000),
-    });
-    if (!response.ok) throw new Error(`Xbox Live : impossible d'obtenir le XUID (HTTP ${response.status}).`);
-    const profile = (await response.json()) as { profileUsers?: Array<{ id?: string }> };
-    xuid = profile.profileUsers?.[0]?.id || '';
+    try {
+      const response = await fetch(`${PROFILE_URL}?settings=Gamertag`, {
+        headers: {
+          Authorization: authorizationHeader(chain),
+          Accept: 'application/json',
+          'x-xbl-contract-version': '2',
+          'User-Agent': 'NEXUS/1.5 (Electron)',
+        },
+        signal: AbortSignal.timeout(20000),
+      });
+      if (response.ok) {
+        const profile = (await response.json()) as { profileUsers?: Array<{ id?: string }> };
+        xuid = profile.profileUsers?.[0]?.id || '';
+      }
+    } catch {
+      // On tentera users/me ci-dessous.
+    }
   }
-  if (!xuid) throw new Error('Xbox Live : XUID introuvable dans le jeton.');
 
-  const url = new URL(`${TITLEHUB_URL}/users/xuid(${xuid})/titles/titlehistory/decoration/detail,image,scid`);
+  const userPath = xuid ? `users/xuid(${xuid})` : 'users/me';
+  const url = new URL(`${TITLEHUB_URL}/${userPath}/titles/titlehistory/decoration/detail,image,scid`);
   url.searchParams.set('maxItems', '1000');
   const response = await fetch(url.toString(), {
     headers: {
@@ -256,7 +261,7 @@ export async function fetchXboxLibrary(chain: XboxTokenChain): Promise<GameUpser
     signal: AbortSignal.timeout(30000),
   });
   if (response.status === 401) throw new Error('Xbox Live : jeton expiré ou compte non autorisé (reconnecte-toi).');
-  if (!response.ok) throw new Error(`Xbox Live : TitleHub HTTP ${response.status}.`);
+  if (!response.ok) throw new Error(`Xbox Live : TitleHub HTTP ${response.status} (XUID ${xuid || 'me'}).`);
   const games = parseXboxTitles(await response.json());
   await enrichCovers(games);
   return games;
