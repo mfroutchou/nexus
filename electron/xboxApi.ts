@@ -263,7 +263,7 @@ export async function fetchXboxLibrary(chain: XboxTokenChain): Promise<GameUpser
     },
     signal: AbortSignal.timeout(30000),
   });
-  if (response.status === 401) throw new Error('Xbox Live : jeton expiré ou compte non autorisé (reconnecte-toi).');
+  if (response.status === 401) throw new Error('Xbox Live : jeton expiré ou compte non autorisé. Reconnecte-toi à Xbox. Si ça persiste, vérifie que ton compte Microsoft a bien un profil Xbox/Gamertag sur xbox.com.');
   if (!response.ok) throw new Error(`Xbox Live : TitleHub HTTP ${response.status} (XUID ${xuid || 'me'}).`);
   const games = parseXboxTitles(await response.json());
   await enrichCovers(games);
