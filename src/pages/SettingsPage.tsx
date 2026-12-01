@@ -214,10 +214,6 @@ export function SettingsPage({
   };
 
   const connectXbox = async () => {
-    if (!form.xboxClientId.trim()) {
-      setXboxMessage({ text: 'Renseignez d’abord le Client ID Azure.', ok: false });
-      return;
-    }
     setXboxBusy(true);
     setXboxMessage(null);
     try {
@@ -341,52 +337,40 @@ export function SettingsPage({
           <span className="settings-icon tone-blue"><Icon name="gamepad" size={20} /></span>
           <div>
             <h3>Epic Games Store <small className={`connection-badge ${settings.epicConnected ? 'online' : ''}`}>{settings.epicConnected ? 'Connecté' : 'Non connecté'}</small></h3>
-            <p>Pour récupérer aussi les jeux possédés mais non installés.</p>
+            <p>Connexion simple pour récupérer tous tes jeux Epic, installés ou non.</p>
           </div>
         </div>
         <div className="settings-fields">
-          <label className="field">
-            <span>Client ID Epic</span>
-            <input
-              type="text"
-              value={form.epicClientId}
-              placeholder="xyza7891..."
-              onChange={(event) => update('epicClientId', event.target.value)}
-            />
-          </label>
-          <label className="field">
-            <span>Client Secret Epic <small>(chiffré dans le trousseau système)</small></span>
-            <div className="field-inline">
-              <input
-                type="password"
-                value={form.epicClientSecret}
-                placeholder="Secret du client"
-                onChange={(event) => update('epicClientSecret', event.target.value)}
-              />
-              {form.epicClientSecret ? (
-                <button type="button" className="btn btn-ghost" onClick={() => update('epicClientSecret', '')}>Effacer</button>
-              ) : null}
-            </div>
-          </label>
-          <label className="field">
-            <span>Deployment ID <small>(facultatif, clients EOS)</small></span>
-            <input
-              type="text"
-              value={form.epicDeploymentId}
-              placeholder="Laissé vide pour la plupart des clients"
-              onChange={(event) => update('epicDeploymentId', event.target.value)}
-            />
-          </label>
           <div className="field-hint">
-            Créez un client OAuth sur
-            {' '}<button type="button" className="inline-link" onClick={() => onOpenExternal('https://dev.epicgames.com/portal/')}>dev.epicgames.com/portal</button>
-            {' '}et déclarez exactement cette URL de redirection : <code>http://localhost:47777/callback</code>.
-            {' '}La connexion s’ouvre directement dans NEXUS : aucun navigateur à basculer ni code à copier. Votre mot de passe reste sur la page officielle Epic.
+            Clique sur <strong>Se connecter avec Epic</strong> : la fenêtre Epic s’ouvre dans NEXUS. Ton mot de passe reste sur le site officiel Epic ; NEXUS ne le lit pas et ne le stocke pas. Après connexion, lance une synchronisation pour charger toute ta bibliothèque.
             {settings.epicAccountId ? <><br />Compte connecté : <code>{settings.epicAccountId}</code></> : null}
           </div>
+          <details className="field-hint">
+            <summary>Option avancée : client OAuth Epic personnalisé</summary>
+            <div style={{ marginTop: 8 }}>
+              Optionnel. Si la connexion simple ne fonctionne pas, crée un client OAuth sur{' '}
+              <button type="button" className="inline-link" onClick={() => onOpenExternal('https://dev.epicgames.com/portal/')}>dev.epicgames.com/portal</button>
+              {' '}avec la redirection <code>http://localhost:47777/callback</code>, puis renseigne ces champs.
+            </div>
+            <label className="field" style={{ marginTop: 8 }}>
+              <span>Client ID Epic</span>
+              <input type="text" value={form.epicClientId} placeholder="Optionnel" onChange={(event) => update('epicClientId', event.target.value)} />
+            </label>
+            <label className="field">
+              <span>Client Secret Epic</span>
+              <div className="field-inline">
+                <input type="password" value={form.epicClientSecret} placeholder="Optionnel" onChange={(event) => update('epicClientSecret', event.target.value)} />
+                {form.epicClientSecret ? <button type="button" className="btn btn-ghost" onClick={() => update('epicClientSecret', '')}>Effacer</button> : null}
+              </div>
+            </label>
+            <label className="field">
+              <span>Deployment ID <small>(facultatif)</small></span>
+              <input type="text" value={form.epicDeploymentId} placeholder="Optionnel" onChange={(event) => update('epicDeploymentId', event.target.value)} />
+            </label>
+          </details>
           {epicMessage ? <p className={`settings-notice ${epicMessage.ok ? 'success' : 'error'}`}>{epicMessage.text}</p> : null}
           <div className="field-inline">
-            <button type="button" className="btn btn-ghost" disabled={epicBusy} onClick={() => void connectEpic()}>
+            <button type="button" className="btn btn-primary" disabled={epicBusy} onClick={() => void connectEpic()}>
               <Icon name="gamepad" size={16} /> {epicBusy ? 'Connexion…' : settings.epicConnected ? 'Reconnecter Epic' : 'Se connecter avec Epic'}
             </button>
             {settings.epicConnected ? (
@@ -451,31 +435,36 @@ export function SettingsPage({
           <span className="settings-icon tone-blue"><Icon name="gamepad" size={20} /></span>
           <div>
             <h3>Xbox <small className={`connection-badge ${settings.xboxConnected ? 'online' : ''}`}>{settings.xboxConnected ? 'Connecté' : 'Non connecté'}</small></h3>
-            <p>Pour récupérer vos jeux Xbox possédés mais non installés.</p>
+            <p>Connexion simple pour récupérer vos jeux Xbox possédés, installés ou non.</p>
           </div>
         </div>
         <div className="settings-fields">
           <div className="field-hint">
-            Dans <button type="button" className="link-button" onClick={() => onOpenExternal('https://portal.azure.com/#blade/Microsoft_AAD_RegisteredApps/ApplicationsListBlade')}>Azure → App registrations</button>,
-            créez une application, ajoutez la plateforme <strong>Mobile and desktop applications</strong> avec l'URI de redirection
-            <code> http://localhost:47778/callback</code>, puis copiez l'<strong>ID d'application (client ID)</strong>.
-            <br />Ce n'est <strong>pas un PAT</strong> et aucun secret n'est nécessaire. La connexion s’ouvre directement dans NEXUS : votre mot de passe reste sur la page officielle Microsoft.
+            Clique sur <strong>Se connecter avec Xbox</strong> : la fenêtre Microsoft s’ouvre dans NEXUS, comme GOG Galaxy. Ton mot de passe reste sur le site officiel Microsoft ; NEXUS ne le lit pas et ne le stocke pas.
             {settings.xboxXuid ? <><br />XUID connecté : <code>{settings.xboxXuid}</code></> : null}
           </div>
-          <label className="field">
-            <span>Client ID Azure</span>
-            <input
-              type="text"
-              value={form.xboxClientId}
-              onChange={(event) => update('xboxClientId', event.target.value)}
-              placeholder="00000000-0000-0000-0000-000000000000"
-              autoComplete="off"
-              spellCheck={false}
-            />
-          </label>
+          <details className="field-hint">
+            <summary>Option avancée : Client ID Azure personnalisé</summary>
+            <div style={{ marginTop: 8 }}>
+              Optionnel. Si la connexion simple ne fonctionne pas, crée une app dans{' '}
+              <button type="button" className="link-button" onClick={() => onOpenExternal('https://portal.azure.com/#blade/Microsoft_AAD_RegisteredApps/ApplicationsListBlade')}>Azure → App registrations</button>
+              , ajoute la plateforme <strong>Mobile and desktop applications</strong> avec <code>http://localhost:47778/callback</code>, puis colle l’ID client ici.
+            </div>
+            <label className="field" style={{ marginTop: 8 }}>
+              <span>Client ID Azure (optionnel)</span>
+              <input
+                type="text"
+                value={form.xboxClientId}
+                onChange={(event) => update('xboxClientId', event.target.value)}
+                placeholder="Laisse vide pour la connexion simple"
+                autoComplete="off"
+                spellCheck={false}
+              />
+            </label>
+          </details>
           {xboxMessage ? <p className={`settings-notice ${xboxMessage.ok ? 'success' : 'error'}`}>{xboxMessage.text}</p> : null}
           <div className="field-inline">
-            <button type="button" className="btn btn-ghost" disabled={xboxBusy} onClick={() => void connectXbox()}>
+            <button type="button" className="btn btn-primary" disabled={xboxBusy} onClick={() => void connectXbox()}>
               <Icon name="gamepad" size={16} /> {xboxBusy ? 'Connexion…' : settings.xboxConnected ? 'Reconnecter Xbox' : 'Se connecter avec Xbox'}
             </button>
             {settings.xboxConnected ? (

@@ -14,6 +14,9 @@ export const EPIC_REDIRECT_URI = 'http://localhost:47777/callback';
 const AUTHORIZE_URL = 'https://www.epicgames.com/id/authorize';
 const TOKEN_URL = 'https://api.epicgames.dev/epic/oauth/v2/token';
 const SCOPE = 'basic_profile offline_access';
+/** Client public Legendary/Heroic, utilisé pour la connexion simplifiée sans config développeur. */
+export const EPIC_DEFAULT_CLIENT_ID = '34a02cf8f4414e29b15921876da36f9a';
+export const EPIC_DEFAULT_CLIENT_SECRET = 'daafbccc737745039dffe53d94fc76cf';
 
 export interface EpicTokens {
   accessToken: string;
@@ -124,14 +127,56 @@ export function refreshEpicAccessToken(
   );
 }
 
+async function authorizeWithDefaultClient(): Promise<EpicTokens> {
+  const credentials: EpicOAuthCredentials = {
+    clientId: EPIC_DEFAULT_CLIENT_ID,
+    clientSecret: EPIC_DEFAULT_CLIENT_SECRET,
+  };
+  const redirectApi = `https://www.epicgames.com/id/api/redirect?clientId=${EPIC_DEFAULT_CLIENT_ID}&responseType=code`;
+  let code: string | null = null;
+
+  await openOAuthWindow({
+    title: 'Connexion Epic',
+    url: `https://www.epicgames.com/id/login?redirectUrl=${encodeURIComponent(redirectApi)}`,
+    resolveOnClose: true,
+    onNavigate: async (target, window) => {
+      if (!target.startsWith('https://www.epicgames.com/id/api/redirect')) return;
+      try {
+        const text = await window.webContents.executeJavaScript(
+          '(() => { try { return document.body?.innerText || ""; } catch { return ""; } })()',
+        );
+        const parsed = JSON.parse(String(text)) as { authorizationCode?: string; code?: string };
+        const found = parsed.authorizationCode || parsed.code;
+        if (found && !window.isDestroyed()) {
+          code = found;
+          window.close();
+        }
+      } catch {
+        // Page pas encore prête ou format inattendu.
+      }
+    },
+  });
+
+  if (!code) {
+    throw new Error('Connexion Epic annulée ou code non reçu. Réessaie la connexion dans la fenêtre.');
+  }
+  return postToken(
+    { grant_type: 'authorization_code', code, token_type: 'eg1' },
+    credentials,
+  );
+}
+
 /** Ouvre la connexion Epic dans une fenêtre intégrée, intercepte le code, puis l'échange contre des jetons. */
 export async function authorizeWithBrowser(credentials: EpicOAuthCredentials): Promise<EpicTokens> {
-  if (!credentials.clientId.trim() || !credentials.clientSecret.trim()) {
-    throw new Error('Renseignez le Client ID et le Client Secret Epic dans les paramètres.');
+  const clientId = credentials.clientId.trim();
+  const clientSecret = credentials.clientSecret.trim();
+  if (!clientId || !clientSecret) {
+    return authorizeWithDefaultClient();
   }
+  const clean = { ...credentials, clientId, clientSecret };
   const state = toBase64Url(randomBytes(24));
   const verifier = toBase64Url(randomBytes(48));
-  const url = buildAuthorizeUrl(credentials.clientId.trim(), state, pkceChallenge(verifier));
+  const url = buildAuthorizeUrl(clientId, state, pkceChallenge(verifier));
   const finalUrl = await openOAuthWindow({ title: 'Connexion Epic', url, redirectUri: EPIC_REDIRECT_URI });
   const parsed = new URL(finalUrl);
   const error = parsed.searchParams.get('error');
@@ -140,5 +185,5 @@ export async function authorizeWithBrowser(credentials: EpicOAuthCredentials): P
   if (!code || parsed.searchParams.get('state') !== state) {
     throw new Error('Epic OAuth : réponse de connexion invalide (state).');
   }
-  return exchangeAuthorizationCode(code, verifier, credentials);
+  return exchangeAuthorizationCode(code, verifier, clean);
 }

@@ -59,10 +59,10 @@ export default function App() {
         setSyncing(false);
         setSyncMessage(null);
         void refresh();
-        notify(
-          event.result.errors.length ? `${event.result.message} (${event.result.errors.length} erreur(s))` : event.result.message,
-          event.result.ok ? 'success' : 'error',
-        );
+        const msg = event.result.errors.length
+          ? `${event.result.message} (${event.result.errors.length} erreur(s))`
+          : event.result.message;
+        if (msg) notify(msg, event.result.ok ? 'success' : 'error');
       }
     });
   }, [refresh, notify]);
@@ -257,7 +257,10 @@ export default function App() {
               onOpenExternal={(url) => void window.nexus.openExternal(url)}
               onEpicConnect={async (input) => {
                 const result = await window.nexus.epicConnect(input);
-                if (result.ok) await refresh();
+                if (result.ok) {
+                  await refresh();
+                  void handleSync();
+                }
                 return result;
               }}
               onEpicDisconnect={async () => {
@@ -265,7 +268,10 @@ export default function App() {
               }}
               onGogConnect={async () => {
                 const result = await window.nexus.gogConnect();
-                if (result.ok) await refresh();
+                if (result.ok) {
+                  await refresh();
+                  void handleSync();
+                }
                 return result;
               }}
               onGogDisconnect={async () => {
@@ -289,7 +295,10 @@ export default function App() {
               }}
               onXboxConnect={async (input) => {
                 const result = await window.nexus.xboxConnect(input);
-                if (result.ok) await refresh();
+                if (result.ok) {
+                  await refresh();
+                  void handleSync();
+                }
                 return result;
               }}
               onXboxDisconnect={async () => {

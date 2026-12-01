@@ -52,6 +52,14 @@ function cleanRegistryPath(value: string | undefined): string | null {
   return value.replace(/^"|"$/g, '').trim() || null;
 }
 
+function parseRegistrySizeKb(raw: string | undefined): number {
+  if (!raw) return 0;
+  const value = raw.trim().toLowerCase();
+  if (!value) return 0;
+  const parsed = value.startsWith('0x') ? Number.parseInt(value, 16) : Number.parseInt(value, 10);
+  return Number.isFinite(parsed) && parsed > 0 ? parsed : 0;
+}
+
 function blockToGame(
   block: RegistryBlock,
   platform: PlatformId,
@@ -61,12 +69,13 @@ function blockToGame(
   const installPath = cleanRegistryPath(block.values.installlocation);
   if (!name || !installPath || !isLikelyGameName(name)) return null;
   if (requirePathExists && !fs.existsSync(installPath)) return null;
+  const estimatedKb = parseRegistrySizeKb(block.values.estimatedsize);
   return {
     externalId: `reg-${stableId(block.key)}`,
     platform,
     name,
     installPath,
-    sizeBytes: 0,
+    sizeBytes: estimatedKb * 1024,
     isInstalled: true,
   };
 }
@@ -138,6 +147,7 @@ export interface EpicManifestData {
   DisplayName?: string;
   InstallLocation?: string | { path?: string };
   LaunchExecutable?: string;
+  InstallSize?: number | string;
 }
 
 export function parseEpicManifest(raw: string): GameUpsert | null {
@@ -150,12 +160,14 @@ export function parseEpicManifest(raw: string): GameUpsert | null {
   const name = data.DisplayName || data.AppName;
   const location = typeof data.InstallLocation === 'object' ? data.InstallLocation?.path : data.InstallLocation;
   if (!name || !location || !isLikelyGameName(name)) return null;
+  const rawSize = data.InstallSize;
+  const sizeBytes = typeof rawSize === 'number' ? rawSize : typeof rawSize === 'string' ? Number(rawSize) || 0 : 0;
   return {
     externalId: `epic-${data.AppName || stableId(name)}`,
     platform: 'epic',
     name,
     installPath: location,
-    sizeBytes: 0,
+    sizeBytes: Math.max(0, Math.round(sizeBytes)),
     isInstalled: true,
   };
 }

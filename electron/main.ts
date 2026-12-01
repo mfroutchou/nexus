@@ -5,7 +5,12 @@ import { getAdapters, registerDefaultAdapters, platformStatuses } from './adapte
 import { downloadCovers, readCoverDataUrl } from './covers';
 import { NexusDatabase, type GameUpsert } from './database';
 import { fetchEpicLibrary } from './epicApi';
-import { authorizeWithBrowser, refreshEpicAccessToken } from './epicOAuth';
+import {
+  authorizeWithBrowser,
+  EPIC_DEFAULT_CLIENT_ID,
+  EPIC_DEFAULT_CLIENT_SECRET,
+  refreshEpicAccessToken,
+} from './epicOAuth';
 import { fetchGogLibrary } from './gogApi';
 import { authorizeGogWithBrowser, exchangeGogCode, refreshGogToken } from './gogOAuth';
 import { isGameRunning, launchGame, revealGame } from './launcher';
@@ -54,7 +59,7 @@ function connectionsFrom(settings: AppSettings): Partial<Record<PlatformId, bool
 let mainWindow: BrowserWindow | null = null;
 let syncTimer: NodeJS.Timeout | null = null;
 let syncing = false;
-const playSessions = new Map<number, { startedAt: number; lastSeenRunning: number }>();
+const playSessions = new Map<number, { startedAt: number; lastSeenRunning: number; detected: boolean }>();
 let playTracker: NodeJS.Timeout | null = null;
 
 function emit(event: SyncEvent): void {
@@ -72,6 +77,9 @@ function finalizePlaySession(gameId: number, runningNow: boolean): void {
   const minutes = Math.floor((endedAt - session.startedAt) / 60000);
   playSessions.delete(gameId);
   db.addPlaytime(gameId, minutes, Math.floor(endedAt / 1000));
+  if (mainWindow && !mainWindow.isDestroyed()) {
+    emit({ type: 'done', result: { ok: true, added: 0, updated: 0, message: '', errors: [] } });
+  }
 }
 
 async function tickPlaySessions(): Promise<void> {
@@ -90,17 +98,18 @@ async function tickPlaySessions(): Promise<void> {
       running = false;
     }
     if (running) {
+      session.detected = true;
       session.lastSeenRunning = now;
       continue;
     }
-    // Grace period: process detection is best-effort, wait 90s after last seen running.
-    if (now - session.lastSeenRunning > 90_000) finalizePlaySession(gameId, false);
+    const graceMs = session.detected ? 90_000 : 5 * 60_000;
+    if (now - session.lastSeenRunning > graceMs) finalizePlaySession(gameId, false);
   }
 }
 
 function startPlayTracking(gameId: number): void {
   const now = Date.now();
-  playSessions.set(gameId, { startedAt: now, lastSeenRunning: now });
+  playSessions.set(gameId, { startedAt: now, lastSeenRunning: now, detected: false });
   if (!playTracker) {
     playTracker = setInterval(() => {
       void tickPlaySessions();
@@ -157,10 +166,10 @@ function dedupeSnapshots(games: GameUpsert[]): GameUpsert[] {
 }
 
 async function syncEpicOnline(settings: AppSettings): Promise<GameUpsert[]> {
-  const clientId = settings.epicClientId.trim();
-  const clientSecret = decryptSecret(settings.epicClientSecret);
+  const clientId = settings.epicClientId.trim() || EPIC_DEFAULT_CLIENT_ID;
+  const clientSecret = decryptSecret(settings.epicClientSecret) || EPIC_DEFAULT_CLIENT_SECRET;
   const refreshToken = decryptSecret(settings.epicRefreshToken);
-  if (!settings.epicConnected || !clientId || !clientSecret || !refreshToken) return [];
+  if (!settings.epicConnected || !refreshToken) return [];
   emit({ type: 'progress', message: 'Récupération de la bibliothèque Epic en ligne…' });
   const tokens = await refreshEpicAccessToken(refreshToken, {
     clientId,
@@ -187,7 +196,7 @@ async function syncGogOnline(settings: AppSettings): Promise<GameUpsert[]> {
 async function syncXboxOnline(settings: AppSettings): Promise<GameUpsert[]> {
   const clientId = settings.xboxClientId.trim();
   const refreshToken = decryptSecret(settings.xboxRefreshToken);
-  if (!settings.xboxConnected || !clientId || !refreshToken) return [];
+  if (!settings.xboxConnected || !refreshToken) return [];
   emit({ type: 'progress', message: 'Récupération de la bibliothèque Xbox en ligne…' });
   const tokens = await refreshXboxAccessToken(refreshToken, clientId);
   const nextRefreshToken = tokens.refreshToken || refreshToken;
@@ -453,20 +462,17 @@ function registerIpc(): void {
     const storedSecret = decryptSecret(db.getSettings().epicClientSecret);
     const clientSecret = providedSecret.startsWith('••••') ? storedSecret : providedSecret;
     const deploymentId = String(input?.deploymentId ?? '').trim();
-    if (!clientId || !clientSecret) {
-      return { ok: false, message: 'Renseignez le Client ID et le Client Secret Epic.', accountId: null };
-    }
     try {
       const tokens = await authorizeWithBrowser({ clientId, clientSecret, deploymentId });
       if (!tokens.refreshToken) {
         return {
           ok: false,
-          message: 'Epic n’a pas renvoyé de jeton de rafraîchissement. Autorisez le scope « offline_access » sur votre client OAuth.',
+          message: 'Epic n’a pas renvoyé de jeton de rafraîchissement. Réessaie la connexion.',
           accountId: null,
         };
       }
       db.setSetting('epicClientId', clientId);
-      db.setSetting('epicClientSecret', encryptSecret(clientSecret));
+      db.setSetting('epicClientSecret', clientSecret ? encryptSecret(clientSecret) : '');
       db.setSetting('epicDeploymentId', deploymentId);
       db.setSetting('epicRefreshToken', encryptSecret(tokens.refreshToken));
       db.setSetting('epicConnected', true);
@@ -475,7 +481,7 @@ function registerIpc(): void {
       registerDefaultAdapters(updated.steamPath, connectionsFrom(updated));
       return {
         ok: true,
-        message: 'Compte Epic connecté. Lancez une synchronisation pour charger vos jeux.',
+        message: 'Compte Epic connecté. Lancez une synchronisation pour charger vos jeux possédés.',
         accountId: tokens.accountId || null,
       };
     } catch (error) {
@@ -572,15 +578,12 @@ function registerIpc(): void {
 
   ipcMain.handle('nexus:xbox-connect', async (_event, input: XboxConnectInput): Promise<AccountConnectResult> => {
     const clientId = String(input?.clientId ?? '').trim();
-    if (!clientId) {
-      return { ok: false, message: 'Renseignez le Client ID de votre application Azure.', accountId: null };
-    }
     try {
       const tokens = await authorizeXboxWithBrowser(clientId);
       if (!tokens.refreshToken) {
         return {
           ok: false,
-          message: 'Microsoft n’a pas renvoyé de jeton de rafraîchissement. Vérifiez le scope « offline_access » de votre app Azure.',
+          message: 'Microsoft n’a pas renvoyé de jeton de rafraîchissement. Réessaie la connexion.',
           accountId: null,
         };
       }
@@ -593,7 +596,7 @@ function registerIpc(): void {
       registerDefaultAdapters(updated.steamPath, connectionsFrom(updated));
       return {
         ok: true,
-        message: 'Compte Xbox connecté. Lancez une synchronisation pour charger vos jeux.',
+        message: 'Compte Xbox connecté. Lancez une synchronisation pour charger vos jeux possédés.',
         accountId: chain.xuid || null,
       };
     } catch (error) {
