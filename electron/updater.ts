@@ -65,19 +65,45 @@ export async function installUpdate(
 
   onProgress?.({ phase: 'installing', message: 'Installation en cours…', percent: 100 });
   const script = path.join(tempDir, 'install.ps1');
+  const logPath = path.join(tempDir, 'install.log');
   const escapedInstaller = installer.replace(/'/g, "''");
   const escapedScript = script.replace(/'/g, "''");
+  const escapedLog = logPath.replace(/'/g, "''");
   const escapedExe = app.getPath('exe').replace(/'/g, "''");
   const body = [
+    `$ErrorActionPreference = 'Continue'`,
+    `$log = '${escapedLog}'`,
+    `function Log([string]$m) { $ts = Get-Date -Format o; Add-Content -LiteralPath $log -Value "[$ts] $m" -ErrorAction SilentlyContinue }`,
+    `Log 'NEXUS update script started'`,
     `$installer = '${escapedInstaller}'`,
     `$started = Get-Date`,
     `while ((Get-Process -Id ${process.pid} -ErrorAction SilentlyContinue) -and ((Get-Date) - $started).TotalSeconds -lt 120) { Start-Sleep -Milliseconds 500 }`,
-    `Start-Process -FilePath $installer -ArgumentList '/S' -Wait -ErrorAction SilentlyContinue`,
-    `Remove-Item -LiteralPath $installer -Force -ErrorAction SilentlyContinue`,
-    `Remove-Item -LiteralPath '${escapedScript}' -Force -ErrorAction SilentlyContinue`,
+    `Log "App process exited or timeout; launching installer"`,
+    `try {`,
+    `  $proc = Start-Process -FilePath $installer -ArgumentList '/S' -Wait -PassThru`,
+    `  Log "Installer exit code: $($proc.ExitCode)"`,
+    `} catch {`,
+    `  Log "Installer error: $($_.Exception.Message)"`,
+    `}`,
     `Start-Sleep -Seconds 2`,
-    `$candidates = @('${escapedExe}', "$env:LOCALAPPDATA\\NEXUS\\NEXUS.exe", "$env:LOCALAPPDATA\\Programs\\NEXUS\\NEXUS.exe")`,
-    `foreach ($candidate in $candidates) { if (Test-Path -LiteralPath $candidate) { Start-Process -FilePath $candidate; break } }`,
+    `$candidates = @(`,
+    `  '${escapedExe}',`,
+    `  "$env:LOCALAPPDATA\\Programs\\NEXUS\\NEXUS.exe",`,
+    `  "$env:LOCALAPPDATA\\NEXUS\\NEXUS.exe",`,
+    `  "$env:ProgramFiles\\NEXUS\\NEXUS.exe"`,
+    `)`,
+    `$launched = $false`,
+    `foreach ($candidate in $candidates) {`,
+    `  if (Test-Path -LiteralPath $candidate) {`,
+    `    try { Start-Process -FilePath $candidate; Log "Relaunched: $candidate"; $launched = $true; break } catch { Log "Relaunch failed: $candidate $($_.Exception.Message)" }`,
+    `  }`,
+    `}`,
+    `if (-not $launched) { Log 'No relaunch candidate found' }`,
+    `Start-Sleep -Seconds 1`,
+    `Remove-Item -LiteralPath $installer -Force -ErrorAction SilentlyContinue`,
+    `# keep log for debugging; remove script itself`,
+    `Start-Sleep -Seconds 1`,
+    `Remove-Item -LiteralPath '${escapedScript}' -Force -ErrorAction SilentlyContinue`,
   ].join('\r\n');
   fs.writeFileSync(script, body, 'utf8');
 
